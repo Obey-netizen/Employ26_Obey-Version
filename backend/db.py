@@ -1,0 +1,85 @@
+"""仪表盘后端数据库访问层。
+
+基于项目统一的 PostgreSQL 连接配置创建只读 SQLAlchemy engine，
+并提供查询与 EXPLAIN 校验辅助。所有 SQL 仅用于 SELECT 聚合。
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Any
+
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
+
+from db_config import get_db_config
+
+
+@lru_cache(maxsize=1)
+def get_engine() -> Engine:
+    """创建并缓存只读 SQLAlchemy engine。
+
+    连接串统一来自 paths.pg_sqlalchemy_url()（psycopg3 驱动），
+    开启 pool_pre_ping 防止失效连接。
+
+    Returns:
+        Engine: 进程内共享的 SQLAlchemy engine。
+    """
+    url = get_db_config().pg_sqlalchemy_url()
+    return create_engine(url, pool_pre_ping=True, pool_size=20, max_overflow=20)
+
+
+def fetch_rows(sql: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """执行 SELECT 并返回字典行列表。
+
+    Args:
+        sql: 待执行的 SQL 文本（仅 SELECT）。
+        params: 绑定参数，默认无。
+
+    Returns:
+        list[dict]: 每行以列名为键的字典。
+    """
+    with get_engine().connect() as conn:
+        result = conn.execute(text(sql), params or {})
+        return [dict(row) for row in result.mappings()]
+
+
+def _reject_statement_stacking(sql: str) -> None:
+    """拒绝多语句拼接，防止 EXPLAIN 前缀场景下的语句堆叠注入。
+
+    EXPLAIN 前缀无法以参数绑定，故 explain() 仅接受受信任的内部单条 SQL。
+    去除一个可选的尾随分号后，若文本中仍存在分号，则判定为多语句并拒绝。
+    注意：该启发式不解析字符串字面量中的分号；本函数仅用于校验内部受信 SQL，
+    不得用于任何用户可控/不受信输入。
+
+    Args:
+        sql: 待校验的 SQL 文本。
+
+    Raises:
+        ValueError: 当检测到多语句拼接时。
+    """
+    stripped = sql.strip().rstrip(";").strip()
+    if ";" in stripped:
+        raise ValueError("explain() 仅接受单条受信任 SQL，检测到多语句拼接")
+
+
+def explain(sql: str, params: dict[str, Any] | None = None) -> str:
+    """对 SQL 执行 EXPLAIN，用于在不跑全量数据的前提下校验结构。
+
+    仅接受受信任的内部单条 SQL，不得接收用户可控/不受信输入，
+    因为 EXPLAIN 前缀无法参数化绑定。
+
+    EXPLAIN 会解析并规划查询，从而把表名、列名、中文双引号标识、
+    jsonb 操作符、LATERAL 等校验到真实 schema，但不真正扫描数据。
+
+    Args:
+        sql: 待校验的 SQL 文本（仅单条 SELECT，受信任内部来源）。
+        params: 绑定参数，默认无。
+
+    Returns:
+        str: EXPLAIN 计划文本（多行拼接）。
+    """
+    _reject_statement_stacking(sql)
+    with get_engine().connect() as conn:
+        result = conn.execute(text(f"EXPLAIN {sql}"), params or {})
+        return "\n".join(row[0] for row in result)
