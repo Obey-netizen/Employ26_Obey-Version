@@ -183,11 +183,11 @@ export function ResearchWorkspace({ id }: { id: string }) {
       setLastQueryRequest(request);
       setQueryState("success");
       setInspector("evidence");
-      return true;
+      return payload as ResearchQueryResponse;
     } catch (error) {
       setQueryError(error instanceof Error ? error.message : "确定性查询失败");
       setQueryState("error");
-      return false;
+      return null;
     }
   }
 
@@ -201,10 +201,19 @@ export function ResearchWorkspace({ id }: { id: string }) {
     const definition = draft && request.metric !== draft.definition.metric
       ? { ...draft.definition, metric: request.metric }
       : draft?.definition;
-    const saved = definition ? await save({ definition }) : await save();
-    if (!saved) return;
-    const succeeded = await executeResearchQuery(request);
-    if (succeeded) setPending([]);
+    const result = await executeResearchQuery(request);
+    if (!result || !draft || !definition) return;
+    const evidenceReference = {
+      id: result.evidence.id,
+      label: `${result.metric.name} · ${result.evidence.registry_query}`,
+      note: `来源 ${result.evidence.source_view}；结果指纹 ${result.evidence.data_fingerprint}；适配器 ${result.evidence.adapter_version}`,
+    };
+    const evidence = draft.evidence.some((item) => item.id === evidenceReference.id)
+      ? draft.evidence
+      : [...draft.evidence, evidenceReference];
+    setDraft({ ...draft, definition, evidence });
+    setPending([]);
+    await save({ definition, evidence });
   }
 
   async function loadSamples(point: ResearchQueryPoint) {
@@ -374,8 +383,8 @@ export function ResearchWorkspace({ id }: { id: string }) {
             ) : null}
             <dl className="result-metadata">
               <div><dt>指标与单位</dt><dd>{queryResult ? `${queryResult.metric.name} · ${queryResult.metric.unit}` : `${metricLabel} · 待查询`}</dd></div>
-              <div><dt>时间范围</dt><dd>{queryResult?.evidence.context.date_range || draft.definition.dateRange}</dd></div>
-              <div><dt>平台</dt><dd>{queryResult ? (queryResult.evidence.context.platforms.join("、") || "全部平台（上下文未筛选）") : draft.definition.platforms.join("、")}</dd></div>
+              <div><dt>时间范围</dt><dd>{queryResult ? `${queryResult.evidence.context.date_range || "未设置"}（仅记录，未筛选）` : draft.definition.dateRange}</dd></div>
+              <div><dt>平台</dt><dd>{queryResult ? `${queryResult.evidence.context.platforms.join("、") || "全部平台"}（仅记录，未筛选）` : draft.definition.platforms.join("、")}</dd></div>
               <div><dt>质量层</dt><dd>{queryResult ? (queryResult.evidence.context.quality_layers.map((item) => QUALITY_LAYER_LABELS[item as QualityLayer] ?? item).join("、") || "未选择") : (draft.definition.qualityLayers.map((item) => QUALITY_LAYER_LABELS[item]).join("、") || "未选择")}</dd></div>
               <div><dt>返回值 / 分母</dt><dd>{queryResult ? `${formatNumber(queryResult.quality.returned_value)} / ${formatNumber(queryResult.quality.denominator)}` : "待查询"}</dd></div>
               <div><dt>可比性</dt><dd>{queryResult ? "完整月与平台筛选尚未应用" : "待完整性与平台集合核验"}</dd></div>
@@ -420,7 +429,7 @@ export function ResearchWorkspace({ id }: { id: string }) {
 }
 
 function EvidencePanel({ research, result, registry }: { research: Research; result: ResearchQueryResponse | null; registry?: ResearchRegistryResponse }) {
-  return <section><p className="section-index">证据</p><h2>结果必须能回到样本</h2><div className="inspector-ledger"><div><span>证据编号</span><strong>{result?.evidence.id ?? "待查询"}</strong></div><div><span>来源视图</span><strong>{result?.evidence.source_view ?? "待查询"}</strong></div><div><span>注册组合</span><strong>{result?.evidence.registry_query ?? "待查询"}</strong></div><div><span>适配器版本</span><strong>{result?.evidence.adapter_version ?? registry?.adapter_version ?? "载入中"}</strong></div><div><span>城市映射</span><strong>{result?.evidence.city_mapping_version ?? "本结果不涉及"}</strong></div><div><span>研究内引用</span><strong>{research.evidence.length}</strong></div></div><div className="inspector-callout"><BookOpenCheck aria-hidden="true" /><p>{result ? `本次证据记录列 ${result.evidence.source_columns.join("、")}，样本回溯与质量账本共享同一证据编号。` : "应用一个注册表支持的变量组合后，这里记录真实视图、列、版本和样本定位。"}</p></div></section>;
+  return <section><p className="section-index">证据</p><h2>结果必须能回到样本</h2><div className="inspector-ledger"><div><span>证据编号</span><strong>{result?.evidence.id ?? "待查询"}</strong></div><div><span>结果指纹</span><strong>{result?.evidence.data_fingerprint ?? "待查询"}</strong></div><div><span>来源视图</span><strong>{result?.evidence.source_view ?? "待查询"}</strong></div><div><span>注册组合</span><strong>{result?.evidence.registry_query ?? "待查询"}</strong></div><div><span>适配器版本</span><strong>{result?.evidence.adapter_version ?? registry?.adapter_version ?? "载入中"}</strong></div><div><span>数据版本</span><strong>{result?.evidence.data_version ?? "待建立"}</strong></div><div><span>城市映射</span><strong>{result?.evidence.city_mapping_version ?? "本结果不涉及"}</strong></div><div><span>研究内引用</span><strong>{research.evidence.length}</strong></div></div><div className="inspector-callout"><BookOpenCheck aria-hidden="true" /><p>{result ? `本次证据记录列 ${result.evidence.source_columns.join("、")}，样本回溯与质量账本共享同一证据编号。结果指纹会随返回聚合变化，但不能替代正式数据快照版本。` : "应用一个注册表支持的变量组合后，这里记录真实视图、列、版本和样本定位。"}</p></div></section>;
 }
 
 function QualityPanel({ research, result }: { research: Research; result: ResearchQueryResponse | null }) {

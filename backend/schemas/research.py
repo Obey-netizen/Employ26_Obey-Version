@@ -50,6 +50,8 @@ class ResearchEvidence(BaseModel):
     source_columns: list[str]
     registry_query: str
     adapter_version: str
+    data_version: str
+    data_fingerprint: str
     city_mapping_version: str | None
     executed_at: str
     context: dict[str, Any]

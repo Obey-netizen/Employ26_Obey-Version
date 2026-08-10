@@ -143,6 +143,8 @@ export interface ResearchQueryResponse {
     source_columns: string[];
     registry_query: string;
     adapter_version: string;
+    data_version: string;
+    data_fingerprint: string;
     city_mapping_version: string | null;
     executed_at: string;
     context: ResearchQueryContext;

@@ -32,7 +32,11 @@ class ResearchCoreTests(unittest.TestCase):
         first = shape_research_result(spec, rows, 20, context)
         second = shape_research_result(spec, rows, 20, context)
         self.assertEqual(first["evidence"]["id"], second["evidence"]["id"])
+        self.assertEqual(first["evidence"]["data_fingerprint"], second["evidence"]["data_fingerprint"])
         self.assertEqual(first["points"][0]["id"], second["points"][0]["id"])
+
+        changed = shape_research_result(spec, [{"label": "51job", "value": 13}], 20, context)
+        self.assertNotEqual(first["evidence"]["id"], changed["evidence"]["id"])
 
     def test_month_points_keep_chronological_order(self) -> None:
         spec = resolve_query("recruitment_record_count", "publish_month")

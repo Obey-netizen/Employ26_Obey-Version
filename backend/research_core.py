@@ -17,15 +17,30 @@ def _point_id(spec_id: str, dimensions: dict[str, str]) -> str:
     return hashlib.sha256(f"{spec_id}|{canonical}".encode("utf-8")).hexdigest()[:16]
 
 
-def _evidence_id(spec: QuerySpec, context: dict[str, Any]) -> str:
+def _evidence_id(spec: QuerySpec, context: dict[str, Any], data_fingerprint: str) -> str:
     payload = {
         "adapter": ADAPTER_VERSION,
         "spec": spec.id,
         "source_view": spec.source_view,
         "context": context,
+        "data_fingerprint": data_fingerprint,
     }
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return "ev-" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:20]
+
+
+def _data_fingerprint(points: list[dict[str, Any]], denominator: int) -> str:
+    """对本次返回聚合与分母生成短指纹；源视图刷新导致数值变化时证据 ID 随之变化。"""
+
+    payload = {
+        "denominator": denominator,
+        "points": [
+            {"dimensions": point["dimensions"], "value": point["value"]}
+            for point in points
+        ],
+    }
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:20]
 
 
 def _row_dimensions(spec: QuerySpec, row: dict[str, Any]) -> tuple[str, str]:
@@ -134,12 +149,16 @@ def shape_research_result(
         limitations.append(
             "当前注册物化视图不接受研究上下文筛选；时间范围、平台、筛选和比较设置已进入证据记录，但未改变本次聚合结果。"
         )
+    limitations.append(
+        "当前数据库尚未提供物化视图刷新版本号；证据保存本次返回聚合的结果指纹，但不能替代正式数据快照版本。"
+    )
 
     residual = None
     if metric.additive and returned_value <= denominator:
         residual = denominator - returned_value
 
-    evidence_id = _evidence_id(spec, context)
+    data_fingerprint = _data_fingerprint(points, denominator)
+    evidence_id = _evidence_id(spec, context, data_fingerprint)
     return {
         "query_id": evidence_id.replace("ev-", "q-"),
         "metric": {
@@ -158,6 +177,8 @@ def shape_research_result(
             "source_columns": list(spec.source_columns),
             "registry_query": spec.id,
             "adapter_version": ADAPTER_VERSION,
+            "data_version": "materialized-view-refresh-version-unavailable",
+            "data_fingerprint": data_fingerprint,
             "city_mapping_version": CITY_MAPPING_VERSION if spec.city_dimension else None,
             "executed_at": datetime.now(UTC).isoformat(),
             "context": context,
@@ -178,6 +199,6 @@ def shape_research_result(
                 "value_mapped": mapping_values["mapped"],
                 "value_unmapped": mapping_values["unmapped"],
             } if spec.city_dimension else None,
-            "limitations": limitations,
+        "limitations": limitations,
         },
     }
