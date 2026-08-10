@@ -57,7 +57,7 @@ export function OccMatchRateChart({ data, error }: { data?: DistributionItem[]; 
     <ChartCard title="职业匹配成功率" subtitle={high ? `高置信度 ${fmt(high.value)} 条（${((high.value / total) * 100).toFixed(1)}%）` : undefined} data={data} error={error}>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart><Pie data={data} dataKey="value" nameKey="label" cx="50%" cy="50%" innerRadius={52} outerRadius={88} paddingAngle={2}
-          label={(({ name, percent }: Record<string, unknown>) => `${name} ${((Number(percent)) * 100).toFixed(0)}%`) as any}>
+          label={({ name, percent }) => `${String(name)} ${((Number(percent)) * 100).toFixed(0)}%`}>
           {(data ?? []).map((_, i) => (<Cell key={i} fill={COLORS[i % COLORS.length]} stroke="#fff" strokeWidth={2} />))}
         </Pie><Tooltip formatter={fmt} contentStyle={TOOLTIP_STYLE} wrapperStyle={TOOLTIP_WRAPPER} /><Legend iconType="circle" iconSize={8} /></PieChart>
       </ResponsiveContainer>

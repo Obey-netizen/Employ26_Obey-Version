@@ -29,7 +29,7 @@ function PieDist({ data }: { data?: DistributionItem[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <PieChart><Pie data={data} dataKey="value" nameKey="label" cx="50%" cy="50%" outerRadius={90} paddingAngle={2}
-        label={(({ name, percent }: Record<string, unknown>) => `${(name as string).length > 5 ? (name as string).slice(0,5)+".." : name} ${((Number(percent))*100).toFixed(0)}%`) as any}>
+        label={({ name, percent }) => `${String(name).length > 5 ? String(name).slice(0,5)+".." : String(name)} ${((Number(percent))*100).toFixed(0)}%`}>
         {(data ?? []).map((_, i) => (<Cell key={i} fill={COLORS[i % COLORS.length]} stroke="#fff" strokeWidth={2}/>))}
       </Pie><Tooltip formatter={fmt} contentStyle={TOOLTIP_STYLE} wrapperStyle={TWRAP}/><Legend iconType="circle" iconSize={8}/></PieChart>
     </ResponsiveContainer>

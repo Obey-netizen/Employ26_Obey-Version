@@ -94,12 +94,10 @@ export function ChartCard({
 // ---------------------------------------------------------------------------
 function HBar({
   data,
-  marginLeft = 120,
   color,
   truncateAt,
 }: {
   data?: DistributionItem[];
-  marginLeft?: number;
   color: string;
   truncateAt?: number;
 }) {
@@ -138,11 +136,11 @@ export function PlatformChart({ data, error }: { data?: DistributionItem[]; erro
     <ChartCard title="各平台招聘分布" data={data} error={error}>
       <PieChart>
         <Pie data={data} dataKey="value" nameKey="label" cx="50%" cy="50%" outerRadius={90} paddingAngle={2}
-          label={(({ name, percent }: Record<string, unknown>) => {
-            const n = (name as string) || "";
+          label={({ name, percent }) => {
+            const n = String(name ?? "");
             const short = n.length > 5 ? n.slice(0, 5) + ".." : n;
             return `${short} ${((Number(percent)) * 100).toFixed(0)}%`;
-          }) as any}>
+          }}>
           {(data ?? []).map((_, i) => (<Cell key={i} fill={COLORS[i % COLORS.length]} stroke="#fff" strokeWidth={2} />))}
         </Pie>
         <Tooltip formatter={fmt} contentStyle={TOOLTIP_STYLE} wrapperStyle={TOOLTIP_WRAPPER} />
@@ -175,7 +173,7 @@ export function TrendsChart({ data, error }: { data?: TrendPoint[]; error?: unkn
 export function CityChart({ data, error }: { data?: DistributionItem[]; error?: unknown }) {
   return (
     <ChartCard title="城市招聘 Top 15" data={data} error={error}>
-      <HBar data={data} marginLeft={80} color={COLORS[1]} />
+      <HBar data={data} color={COLORS[1]} />
     </ChartCard>
   );
 }
@@ -183,7 +181,7 @@ export function CityChart({ data, error }: { data?: DistributionItem[]; error?: 
 export function OccupationChart({ data, error }: { data?: DistributionItem[]; error?: unknown }) {
   return (
     <ChartCard title="职业大类分布" data={data} error={error}>
-      <HBar data={data} marginLeft={120} color={COLORS[3]} truncateAt={13} />
+      <HBar data={data} color={COLORS[3]} truncateAt={13} />
     </ChartCard>
   );
 }
@@ -191,7 +189,7 @@ export function OccupationChart({ data, error }: { data?: DistributionItem[]; er
 export function HardSkillChart({ data, error }: { data?: DistributionItem[]; error?: unknown }) {
   return (
     <ChartCard title="硬技能需求 Top 15" data={data} error={error}>
-      <HBar data={data} marginLeft={120} color={COLORS[4]} />
+      <HBar data={data} color={COLORS[4]} />
     </ChartCard>
   );
 }
@@ -201,11 +199,11 @@ export function SoftSkillChart({ data, error }: { data?: DistributionItem[]; err
     <ChartCard title="软技能维度分布（大五）" data={data} error={error}>
       <PieChart>
         <Pie data={data} dataKey="value" nameKey="label" cx="50%" cy="50%" outerRadius={90} paddingAngle={2}
-          label={(({ name, percent }: Record<string, unknown>) => {
-            const n = (name as string) || "";
+          label={({ name, percent }) => {
+            const n = String(name ?? "");
             const short = n.length > 5 ? n.slice(0, 5) + ".." : n;
             return `${short} ${((Number(percent)) * 100).toFixed(0)}%`;
-          }) as any}>
+          }}>
           {(data ?? []).map((_, i) => (<Cell key={i} fill={COLORS[i % COLORS.length]} stroke="#fff" strokeWidth={2} />))}
         </Pie>
         <Tooltip formatter={fmt} contentStyle={TOOLTIP_STYLE} wrapperStyle={TOOLTIP_WRAPPER} />

@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import type { PieLabelRenderProps } from "recharts";
 import { DistributionItem, PlatformDisciplineItem, EducationDisciplineItem, CityDisciplineItem } from "@/lib/api";
 
 // ---------------------------------------------------------------------------
@@ -111,15 +112,18 @@ function prepareDonutData(data: DistributionItem[] | undefined) {
   return { items: main, total };
 }
 
-function pieLabelLine({ cx = 0, cy = 0, midAngle = 0, outerRadius = 0, percent = 0, name = "" }: Record<string, unknown>) {
+function pieLabelLine({ cx = 0, cy = 0, midAngle = 0, outerRadius = 0, percent = 0, name = "" }: PieLabelRenderProps) {
   const RADIAN = Math.PI / 180;
-  const r = (outerRadius as number) + 18;
-  const x = (cx as number) + r * Math.cos(-(midAngle as number) * RADIAN);
-  const y = (cy as number) + r * Math.sin(-(midAngle as number) * RADIAN);
-  const pct = (percent as number) * 100;
+  const centerX = Number(cx);
+  const centerY = Number(cy);
+  const r = Number(outerRadius) + 18;
+  const x = centerX + r * Math.cos(-Number(midAngle) * RADIAN);
+  const y = centerY + r * Math.sin(-Number(midAngle) * RADIAN);
+  const pct = Number(percent) * 100;
   if (pct < 3) return null;
-  const ta = x > (cx as number) ? "start" : "end";
-  const displayName = (name as string).length > 6 ? (name as string).slice(0, 6) + ".." : name as string;
+  const ta = x > centerX ? "start" : "end";
+  const text = String(name);
+  const displayName = text.length > 6 ? text.slice(0, 6) + ".." : text;
   return (
     <text x={x} y={y} textAnchor={ta} dominantBaseline="central" fill="#475569" fontSize={10}>
       {`${displayName} ${pct.toFixed(0)}%`}
@@ -157,7 +161,7 @@ export function MajorDisciplineChart({ data, error }: { data?: DistributionItem[
             innerRadius={52}
             outerRadius={88}
             paddingAngle={1.5}
-            label={pieLabelLine as any}
+            label={pieLabelLine}
             labelLine
           >
             {donut?.items.map((_, i) => (

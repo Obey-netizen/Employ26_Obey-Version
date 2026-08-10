@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Line, LineChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend, BarChart, Bar, Cell } from "recharts";
 import { ChartCard, COLORS } from "@/components/charts";
 import { TrendDataPoint, GrowthItem } from "@/lib/api";
@@ -53,18 +52,6 @@ export function MajorTrendChart({ data, highlight, error }: { data?: TrendDataPo
 export function EduTrendChart({ data, error }: { data?: TrendDataPoint[]; error?: unknown }) {
   const labels = [...new Set(data?.map((d) => d.label) ?? [])];
   const periods = [...new Set(data?.map((d) => d.period) ?? [])].sort();
-
-  // 绝对值数据
-  const absData = periods.map((p) => {
-    const row: Record<string, string | number> = { period: p };
-    let total = 0;
-    for (const l of labels) {
-      const item = data?.find((d) => d.period === p && d.label === l);
-      row[l] = item?.value ?? 0;
-      total += (item?.value ?? 0);
-    }
-    return row;
-  });
 
   // 占比数据
   const pctData = periods.map((p) => {

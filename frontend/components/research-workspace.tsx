@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import {
@@ -40,17 +40,15 @@ const inspectorTabs: { id: InspectorTab; label: string }[] = [
 ];
 
 export function ResearchWorkspace({ id }: { id: string }) {
-  const { data, error, isLoading, mutate } = useSWR<Research>(`/research-api/research/${id}`, fetcher);
   const [draft, setDraft] = useState<Research | null>(null);
+  const { data, error, isLoading, mutate } = useSWR<Research>(`/research-api/research/${id}`, fetcher, {
+    onSuccess: (loaded) => setDraft((current) => current ?? loaded),
+  });
   const [pending, setPending] = useState<string[]>([]);
   const [inspector, setInspector] = useState<InspectorTab>("evidence");
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [snapshotOpen, setSnapshotOpen] = useState(false);
   const [snapshotName, setSnapshotName] = useState("");
-
-  useEffect(() => {
-    if (data && !draft) setDraft(data);
-  }, [data, draft]);
 
   const selectedVariables = useMemo(() => {
     if (!draft) return new Set<string>();
