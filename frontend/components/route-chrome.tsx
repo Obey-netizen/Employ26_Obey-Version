@@ -5,7 +5,7 @@ import { EnvironmentBanner } from "@/components/environment-banner";
 import { ProductNav } from "@/components/product-nav";
 import { SidebarNav } from "@/components/sidebar-nav";
 
-const PRODUCT_ROUTES = ["/workbench", "/research", "/catalog", "/exports", "/methodology", "/maintenance"];
+const PRODUCT_ROUTES = ["/workbench", "/research", "/data", "/catalog", "/exports", "/methodology", "/maintenance"];
 
 export function RouteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

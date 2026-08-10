@@ -25,7 +25,9 @@ export function ProductNav() {
         </Link>
         <nav aria-label="全局科研导航">
           {links.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href || (href !== "/workbench" && pathname.startsWith(`${href}/`));
+            const active = pathname === href
+              || (href !== "/workbench" && pathname.startsWith(`${href}/`))
+              || (href === "/catalog" && pathname === "/data");
             return (
               <Link className={cn("product-nav-link", active && "is-active")} href={href} key={href}>
                 <Icon aria-hidden="true" />
