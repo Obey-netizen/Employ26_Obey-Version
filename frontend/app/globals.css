@@ -654,6 +654,8 @@ button {
 }
 
 .product-brand {
+  min-width: 44px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -1833,7 +1835,7 @@ button {
 }
 
 .inspector-tabs button {
-  min-width: max-content;
+  min-width: max(44px, max-content);
   min-height: 44px;
   border: 0;
   border-bottom: 2px solid transparent;
