@@ -1,24 +1,25 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { SidebarNav } from "@/components/sidebar-nav";
+import { RouteChrome } from "@/components/route-chrome";
 import { SWRProvider } from "@/components/swr-provider";
 
 export const metadata: Metadata = {
-  title: "Employ26 招聘数据可视化",
-  description: "广东省招聘数据 NLP 分析仪表盘",
+  title: {
+    default: "Employ26 · 广东招聘数据科研工作台",
+    template: "%s · Employ26",
+  },
+  description: "面向项目核心负责人的广东招聘数据科研工作台。",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN">
-      <body className="bg-slate-50">
+      <body>
+        <a className="skip-link" href="#main-content">
+          跳到主要内容
+        </a>
         <SWRProvider>
-          <div className="flex min-h-screen">
-            <SidebarNav />
-            <div className="flex flex-1 flex-col">
-              <main className="flex-1 overflow-auto">{children}</main>
-            </div>
-          </div>
+          <RouteChrome>{children}</RouteChrome>
         </SWRProvider>
       </body>
     </html>
