@@ -16,6 +16,7 @@
 2. [`v0.3/00-项目治理/2026-08-08_Employ26项目目标与范围_v0.3.md`](./v0.3/00-项目治理/2026-08-08_Employ26项目目标与范围_v0.3.md)
 3. [`v0.3/04-开发记录/2026-08-08_研究工作台实施计划_v0.3.md`](./v0.3/04-开发记录/2026-08-08_研究工作台实施计划_v0.3.md)
 4. [`verification/2026-08-10_FORMAL-BASELINE-AUDIT.md`](./verification/2026-08-10_FORMAL-BASELINE-AUDIT.md)
+5. [`verification/2026-08-10_PHASE-05-RESEARCH-QUERY.md`](./verification/2026-08-10_PHASE-05-RESEARCH-QUERY.md)
 
 ## 追溯规则
 
