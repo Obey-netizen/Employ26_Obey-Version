@@ -2,6 +2,7 @@
 frontend/node_modules/
 frontend/.next/
 frontend/out/
+frontend/.test-space/
 
 # Python caches and local environments
 __pycache__/
