@@ -1807,6 +1807,62 @@ button {
   font-size: 0.75rem;
 }
 
+.query-progress {
+  min-height: 120px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.35rem;
+  margin-top: 1rem;
+  border-block: 1px solid var(--studio-line);
+  color: var(--studio-muted);
+  text-align: center;
+}
+
+.query-progress svg,
+.sample-loading svg {
+  width: 1.2rem;
+  animation: studio-spin 0.9s linear infinite;
+  color: var(--studio-sage);
+}
+
+.query-progress p { margin: 0; font-size: 0.6875rem; }
+
+.query-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-top: 1rem;
+  border-left: 3px solid var(--studio-rust);
+  background: var(--studio-rose);
+  padding: 0.75rem;
+}
+
+.query-error svg { width: 1rem; flex: 0 0 auto; color: var(--studio-rust); }
+.query-error strong { font-size: 0.75rem; }
+.query-error p { margin: 0.25rem 0 0; color: var(--studio-muted); font-size: 0.6875rem; }
+.status-chip.query-failed { background: var(--studio-rose); color: var(--studio-rust); }
+
+.research-result-table {
+  max-height: 440px;
+  margin-top: 1rem;
+  overflow: auto;
+  border-top: 2px solid var(--studio-ink);
+}
+
+.research-result-table:focus-visible { outline: 2px solid var(--studio-pine); outline-offset: 2px; }
+.research-result-table table { width: 100%; border-collapse: collapse; font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
+.research-result-table caption { padding: 0.75rem 0; color: var(--studio-muted); line-height: 1.55; text-align: left; }
+.research-result-table th,
+.research-result-table td { min-width: 90px; height: 40px; border-bottom: 1px solid var(--studio-line); padding: 0.45rem 0.55rem; text-align: left; }
+.research-result-table thead th { position: sticky; top: 0; z-index: 1; height: 44px; background: var(--studio-canvas); color: var(--studio-muted); }
+.research-result-table tbody th { color: var(--studio-ink); font-weight: 700; }
+.research-result-table tbody th small { display: block; color: var(--studio-muted); font-family: monospace; font-weight: 400; }
+.research-result-table td:nth-child(3) { text-align: right; white-space: nowrap; }
+.research-result-table td:last-child { text-align: right; }
+.research-result-table button { min-height: 36px; border: 1px solid var(--studio-line-strong); border-radius: var(--radius-studio); background: transparent; padding: 0.35rem 0.55rem; color: var(--studio-pine); cursor: pointer; }
+.research-result-table td > span { color: var(--studio-muted); }
+
 .chart-axis,
 .chart-placeholder-line {
   position: absolute;
@@ -1897,6 +1953,9 @@ button {
   color: var(--studio-muted);
 }
 
+.inspector-ledger strong,
+.quality-ledger strong { max-width: 62%; overflow-wrap: anywhere; text-align: right; }
+
 .method-ledger dd {
   margin: 0;
   text-align: right;
@@ -1933,6 +1992,16 @@ button {
   font-size: 0.6875rem;
 }
 
+.quality-limitations { margin: 1rem 0 0; padding-left: 1.1rem; color: var(--studio-muted); font-size: 0.6875rem; line-height: 1.6; }
+.quality-limitations li + li { margin-top: 0.45rem; }
+
+.sample-loading { min-height: 120px; display: flex; align-items: center; justify-content: center; gap: 0.5rem; color: var(--studio-muted); font-size: 0.6875rem; }
+.sample-list { margin-top: 1rem; border-top: 1px solid var(--studio-line-strong); }
+.sample-list article { display: grid; gap: 0.2rem; border-bottom: 1px solid var(--studio-line); padding: 0.7rem 0; }
+.sample-list strong { font-size: 0.75rem; }
+.sample-list span,
+.sample-list small { color: var(--studio-muted); font-size: 0.625rem; overflow-wrap: anywhere; }
+
 .pending-bar {
   position: sticky;
   bottom: 0;
@@ -1961,6 +2030,9 @@ button {
 .pending-bar span strong { font-size: 0.75rem; }
 .pending-bar span small { max-width: 60vw; overflow: hidden; color: #c8ccc6; font-size: 0.625rem; text-overflow: ellipsis; white-space: nowrap; }
 .pending-bar button { min-height: 44px; border: 0; border-radius: var(--radius-studio); background: white; color: var(--studio-ink); padding: 0.55rem 0.9rem; font-size: 0.75rem; font-weight: 750; }
+.pending-bar button:disabled { opacity: 0.7; cursor: wait; }
+
+@keyframes studio-spin { to { transform: rotate(360deg); } }
 
 .dialog-backdrop {
   position: fixed;

@@ -61,6 +61,126 @@ export interface FilterOptionsResponse {
   date_max: string | null;
 }
 
+// —— v0.3 确定性研究注册表、聚合、证据和样本回溯 ——
+export interface ResearchMetricSpec {
+  id: string;
+  name: string;
+  unit: string;
+  definition: string;
+  additive: boolean;
+}
+
+export interface ResearchVariableSpec {
+  id: string;
+  name: string;
+  group: string;
+  roles: string[];
+  description: string;
+  recommended_metric: string;
+}
+
+export interface ResearchCombinationSpec {
+  id: string;
+  metric: string;
+  observation: string;
+  group_by: string;
+  source_view: string;
+  completeness: string;
+  sample_supported: boolean;
+}
+
+export interface GuangdongCitySpec {
+  code: string;
+  name: string;
+  display_name: string;
+}
+
+export interface ResearchRegistryResponse {
+  version: string;
+  adapter_version: string;
+  city_mapping_version: string;
+  metrics: ResearchMetricSpec[];
+  variables: ResearchVariableSpec[];
+  combinations: ResearchCombinationSpec[];
+  cities: GuangdongCitySpec[];
+}
+
+export interface ResearchQueryContext {
+  date_range: string;
+  platforms: string[];
+  quality_layers: string[];
+  filters: string[];
+  comparison: string;
+}
+
+export interface ResearchQueryRequest {
+  metric: string;
+  observation: string;
+  group_by: string;
+  context: ResearchQueryContext;
+}
+
+export interface ResearchQueryPoint {
+  id: string;
+  label: string;
+  group: string | null;
+  value: number;
+  dimensions: Record<string, string>;
+  raw_city_labels: string[];
+  city_code: string | null;
+  sample_supported: boolean;
+}
+
+export interface ResearchQueryResponse {
+  query_id: string;
+  metric: ResearchMetricSpec;
+  observation: string;
+  group_by: string | null;
+  points: ResearchQueryPoint[];
+  evidence: {
+    id: string;
+    source_view: string;
+    source_columns: string[];
+    registry_query: string;
+    adapter_version: string;
+    city_mapping_version: string | null;
+    executed_at: string;
+    context: ResearchQueryContext;
+  };
+  quality: {
+    denominator: number;
+    denominator_label: string;
+    returned_value: number;
+    residual_or_not_returned: number | null;
+    completeness: string;
+    population: string;
+    quality_filter_applied: boolean;
+    requested_quality_layers: string[];
+    city_mapping: {
+      version: string;
+      source_rows_mapped: number;
+      source_rows_unmapped: number;
+      value_mapped: number;
+      value_unmapped: number;
+    } | null;
+    limitations: string[];
+  };
+}
+
+export interface ResearchSampleResponse {
+  evidence_id: string;
+  point_id: string;
+  rows: Array<{
+    recruitment_record_id: string;
+    source_platform: string | null;
+    work_city: string | null;
+    job_title: string | null;
+    publish_date: string | null;
+  }>;
+  limit: number;
+  note: string;
+}
+
 // 职业匹配分析页（/occupations）响应类型，复用既有 DistributionItem
 export interface PlatformStructureItem {
   platform: string;

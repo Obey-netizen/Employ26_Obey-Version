@@ -18,6 +18,7 @@ from routers import major
 from routers import occupations
 from routers import overview
 from routers import report
+from routers import research
 from routers import skills
 from routers import trends
 from service import OverviewService
@@ -29,6 +30,7 @@ from service_skills import SkillsService
 from service_detail import DetailService
 from service_dictionary import DictionaryService
 from service_report import ReportService
+from service_research import ResearchQueryService
 from service_trends import TrendsService
 
 logger = logging.getLogger(__name__)
@@ -54,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     dictionary_service = DictionaryService(cache)
     major_service = MajorService(cache)
     report_service = ReportService(cache)
+    research_service = ResearchQueryService(cache)
     trends_service = TrendsService(cache)
 
     async def _prewarm_all() -> None:
@@ -117,6 +120,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.dependency_overrides[report.get_service] = lambda: report_service
     app.include_router(trends.router)
     app.dependency_overrides[trends.get_service] = lambda: trends_service
+    app.include_router(research.router)
+    app.dependency_overrides[research.get_service] = lambda: research_service
 
     @app.get("/api/health", tags=["health"])
     def health() -> dict[str, str]:

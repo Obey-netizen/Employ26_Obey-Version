@@ -69,6 +69,7 @@ export const VARIABLE_REGISTRY = [
   { id: "source_platform", name: "来源平台", group: "平台", roles: ["分组", "比较", "筛选"] },
   { id: "occupation_major", name: "职业大类", group: "职业", roles: ["观察", "分组", "筛选"] },
   { id: "hard_skill", name: "硬技能", group: "技能", roles: ["观察", "分组", "筛选"] },
+  { id: "soft_skill_dimension", name: "软技能维度", group: "技能", roles: ["观察", "分组", "筛选"] },
   { id: "major_name", name: "专业名称", group: "专业", roles: ["观察", "分组", "筛选"] },
 ] as const;
 
@@ -111,7 +112,7 @@ export function createResearch(input: ResearchInput): Research {
     createdAt: now,
     updatedAt: now,
     definition: {
-      metric: "原始招聘信息记录数",
+      metric: "recruitment_record_count",
       observation: template.definition.observation,
       groupBy: template.definition.groupBy,
       comparison: template.definition.comparison,
