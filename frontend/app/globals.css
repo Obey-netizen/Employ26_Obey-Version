@@ -867,6 +867,12 @@ button {
     display: none;
   }
 
+  .product-nav-link,
+  .maintenance-link {
+    min-width: 44px;
+    justify-content: center;
+  }
+
   .workbench-grid,
   .maintenance-grid {
     grid-template-columns: 1fr 1fr;
