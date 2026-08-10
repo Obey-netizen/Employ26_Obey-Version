@@ -24,7 +24,7 @@
 - TypeScript `tsc --noEmit`：通过，无错误输出。
 - Next.js `next build --webpack`：通过；20 个静态/动态页面与 3 个研究 API 路由完成编译、类型检查和页面生成。
 - Turbopack 默认 build：因测试环境 `node_modules` 使用跨目录 junction，被 Turbopack 拒绝；改用 Webpack 后通过。这是依赖复用方式限制，不是源代码错误。
-- ESLint：首次运行发现正式基线缺少 `eslint.config.mjs`；已新增 Next.js 16 flat config，等待下一提交同步后复跑。
+- ESLint：新增 Next.js 16 flat config 后全仓扫描通过；历史显式 `any` 已收紧为 Recharts 推断类型。
 
 ## 尚未执行
 

@@ -33,6 +33,7 @@
 - 补充正式基线缺失的 Next.js 16 ESLint flat config。
 - 服务器 `tsc --noEmit` 通过。
 - 服务器 `next build --webpack` 通过；默认 Turbopack 因测试依赖 junction 越界限制未使用。
+- 全仓 ESLint 通过；同步收紧历史图表的 Recharts 标签类型并清理未使用代码。
 
 ## 2026-08-07
 

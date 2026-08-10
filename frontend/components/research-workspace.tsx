@@ -41,7 +41,7 @@ const inspectorTabs: { id: InspectorTab; label: string }[] = [
 
 export function ResearchWorkspace({ id }: { id: string }) {
   const [draft, setDraft] = useState<Research | null>(null);
-  const { data, error, isLoading, mutate } = useSWR<Research>(`/research-api/research/${id}`, fetcher, {
+  const { error, isLoading, mutate } = useSWR<Research>(`/research-api/research/${id}`, fetcher, {
     onSuccess: (loaded) => setDraft((current) => current ?? loaded),
   });
   const [pending, setPending] = useState<string[]>([]);
