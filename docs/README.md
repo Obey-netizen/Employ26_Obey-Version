@@ -19,6 +19,8 @@
 5. [`verification/2026-08-10_PHASE-05-RESEARCH-QUERY.md`](./verification/2026-08-10_PHASE-05-RESEARCH-QUERY.md)
 6. [`v0.3/04-开发记录/2026-08-10_界面文案现实语义规范记录_v0.3.md`](./v0.3/04-开发记录/2026-08-10_界面文案现实语义规范记录_v0.3.md)
 7. [`verification/2026-08-10_COPY-CONTENT-DESIGN.md`](./verification/2026-08-10_COPY-CONTENT-DESIGN.md)
+8. [`v0.3/04-开发记录/2026-08-10_新一轮设计实施交付说明_v0.3.md`](./v0.3/04-开发记录/2026-08-10_新一轮设计实施交付说明_v0.3.md)
+9. [`verification/2026-08-10_DESIGN-IMPLEMENTATION-HANDOFF.md`](./verification/2026-08-10_DESIGN-IMPLEMENTATION-HANDOFF.md)
 
 ## 追溯规则
 
