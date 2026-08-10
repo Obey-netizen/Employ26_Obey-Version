@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CirclePlus, Clock3, FlaskConical, Library } from "lucide-react";
+import { ArrowRight, CirclePlus, Clock3, Database, FlaskConical, Library } from "lucide-react";
 
 export default function WorkbenchHomePage() {
   return (
@@ -27,6 +27,13 @@ export default function WorkbenchHomePage() {
           <h2>项目级研究库</h2>
           <p>查看草稿、已归档研究与不可变快照。当前测试阶段不区分“我的研究”。</p>
           <Link href="/research">打开研究库 <ArrowRight aria-hidden="true" /></Link>
+        </article>
+        <article className="workbench-data-entry">
+          <Database aria-hidden="true" />
+          <p className="section-index">当前数据</p>
+          <h2>查看数据库中的招聘数据</h2>
+          <p>查看记录总量、平台、时间边界和原始城市文本分布，并核查它们来自哪些只读聚合视图。</p>
+          <Link href="/data">浏览当前数据 <ArrowRight aria-hidden="true" /></Link>
         </article>
         <article>
           <Clock3 aria-hidden="true" />
