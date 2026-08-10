@@ -1,0 +1,1177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Employ26 广东招聘数据科研工作台 v0.3 设计原型">
+  <title>Employ26 · 人文型数字研究室</title>
+  <style>
+    :root {
+      --canvas: #f3f1eb;
+      --surface: #fbfbf8;
+      --white: #ffffff;
+      --ink: #171816;
+      --muted: #5f625d;
+      --subtle: #797b75;
+      --line: #dad8d0;
+      --line-strong: #c5c2b9;
+      --sage: #dfe8e1;
+      --sage-ink: #315647;
+      --clay: #eadfd2;
+      --clay-ink: #75533c;
+      --mist: #dfe6ea;
+      --mist-ink: #435d6b;
+      --rose: #ecdeda;
+      --danger: #9b443d;
+      --focus: #356f60;
+      --serif: "Songti SC", STSong, "Noto Serif CJK SC", Georgia, serif;
+      --sans: Inter, "Segoe UI Variable", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+      --mono: "SFMono-Regular", Consolas, monospace;
+      --shadow: 0 24px 70px rgba(30, 31, 28, .11);
+      --r-sm: 4px;
+      --r-md: 8px;
+      --r-lg: 12px;
+      --ease: cubic-bezier(.2, .8, .2, 1);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--sans); letter-spacing: 0; }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    a { color: inherit; }
+    .skip { position: fixed; top: -60px; left: 18px; z-index: 100; padding: 12px 16px; background: var(--ink); color: white; }
+    .skip:focus { top: 18px; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    [tabindex="-1"]:focus { outline: none; }
+    .eyebrow { font: 600 11px/1.4 var(--sans); color: var(--subtle); text-transform: uppercase; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .view { display: none; min-height: 100vh; }
+    .view.active { display: block; }
+    .status-bar { min-height: 28px; padding: 6px 18px; background: var(--ink); color: white; text-align: center; font-size: 11px; }
+
+    .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; }
+    .brand strong { font-size: 15px; font-weight: 650; }
+    .mark { width: 31px; height: 31px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; transform: rotate(45deg); flex: 0 0 auto; }
+    .mark i { display: block; border-radius: 50%; background: var(--ink); }
+    .mark i:nth-child(2) { background: #7f9a8d; }
+    .mark i:nth-child(3) { background: #b6a189; }
+    .mark i:nth-child(4) { background: #8ba0ad; }
+    .button { min-height: 44px; border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: 10px 16px; background: transparent; cursor: pointer; transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), transform 180ms var(--ease); }
+    .button:hover { border-color: var(--ink); background: rgba(255,255,255,.64); }
+    .button:active { transform: translateY(1px); }
+    .button.primary { border-color: var(--ink); background: var(--ink); color: white; }
+    .button.primary:hover { background: #30312e; }
+    .button:disabled { opacity: .42; cursor: not-allowed; transform: none; }
+    .button.quiet { border-color: transparent; }
+    .icon-button { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: var(--r-md); background: transparent; cursor: pointer; font-size: 18px; }
+    .icon-button:hover { background: var(--canvas); border-color: var(--line-strong); }
+
+    /* Landing */
+    .landing-nav { height: 72px; padding: 0 4vw; display: flex; align-items: center; position: absolute; top: 28px; left: 0; right: 0; z-index: 5; }
+    .landing-nav nav { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .landing-nav nav button { min-height: 44px; border: 0; background: transparent; padding: 8px 14px; color: var(--muted); cursor: pointer; }
+    .landing-nav nav button:hover { color: var(--ink); }
+    .landing-nav .nav-enter { border: 1px solid var(--ink); border-radius: var(--r-md); color: var(--ink); }
+    .hero { min-height: min(790px, calc(100vh - 28px)); padding: 156px 24px 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .constellation { display: flex; margin-bottom: 30px; }
+    .constellation span { width: 34px; height: 34px; display: grid; place-items: center; margin-left: -7px; border: 2px solid var(--surface); border-radius: 50%; font: 11px/1 var(--mono); color: #3c4541; }
+    .constellation span:first-child { margin-left: 0; background: var(--sage); }
+    .constellation span:nth-child(2) { background: var(--clay); }
+    .constellation span:nth-child(3) { background: var(--mist); }
+    .constellation span:nth-child(4) { background: var(--rose); }
+    .constellation span:nth-child(5) { background: #27332f; color: white; }
+    .hero h1 { max-width: 980px; margin: 0; font: 600 clamp(46px, 6.7vw, 86px)/1.12 var(--serif); }
+    .hero h1 em { color: var(--sage-ink); font-style: normal; }
+    .hero p { max-width: 700px; margin: 28px auto 0; color: var(--muted); font-size: 16px; line-height: 1.85; }
+    .hero-actions { display: flex; gap: 10px; margin-top: 30px; }
+    .hero-note { margin-top: 15px; color: var(--subtle); font-size: 11px; }
+    .band { padding: 104px 24px; }
+    .band.tinted { background: var(--canvas); }
+    .band-inner { width: min(1180px, 100%); margin: 0 auto; }
+    .section-intro { max-width: 640px; margin-bottom: 44px; }
+    .section-intro h2 { margin: 12px 0 16px; font: 600 clamp(34px, 4vw, 55px)/1.22 var(--serif); }
+    .section-intro p { margin: 0; color: var(--muted); line-height: 1.8; }
+    .artifact { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+    .artifact-bar { min-height: 42px; padding: 8px 14px; display: flex; align-items: center; gap: 7px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--subtle); }
+    .artifact-bar i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
+    .artifact-bar strong { margin-left: 8px; color: var(--ink); font-size: 12px; }
+    .artifact-bar span { margin-left: auto; }
+    .data-state { display: grid; grid-template-columns: 1.05fr 1.95fr; min-height: 390px; }
+    .state-copy { padding: 42px; border-right: 1px solid var(--line); }
+    .state-copy h3 { margin: 14px 0; font: 600 30px/1.3 var(--serif); }
+    .state-copy p { color: var(--muted); line-height: 1.7; }
+    .state-list { padding: 22px 34px; }
+    .state-row { min-height: 74px; display: grid; grid-template-columns: 1fr 1.3fr auto; align-items: center; gap: 20px; border-bottom: 1px solid var(--line); }
+    .state-row:last-child { border-bottom: 0; }
+    .state-row span { color: var(--subtle); font-size: 12px; }
+    .state-row strong { font-size: 14px; font-weight: 600; }
+    .tag { display: inline-flex; min-height: 28px; align-items: center; padding: 5px 9px; border-radius: var(--r-sm); background: var(--mist); color: var(--mist-ink); font-size: 11px; white-space: nowrap; }
+    .tag.ok { background: var(--sage); color: var(--sage-ink); }
+    .tag.limit { background: var(--clay); color: var(--clay-ink); }
+    .capabilities { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .capability { min-height: 270px; padding: 36px; border-right: 1px solid var(--line); }
+    .capability:last-child { border-right: 0; }
+    .capability b { display: block; margin-bottom: 52px; font: 600 12px/1 var(--mono); color: var(--subtle); }
+    .capability h3 { margin: 0 0 14px; font: 600 26px/1.3 var(--serif); }
+    .capability p { margin: 0; color: var(--muted); line-height: 1.75; font-size: 14px; }
+    .boundary { display: grid; grid-template-columns: 1.25fr .75fr; align-items: end; gap: 84px; }
+    .boundary blockquote { margin: 0; font: 600 clamp(38px, 5vw, 66px)/1.25 var(--serif); }
+    .boundary p { color: var(--muted); line-height: 1.85; }
+    .landing-footer { padding: 38px 4vw; display: flex; align-items: center; gap: 30px; border-top: 1px solid var(--line); }
+    .landing-footer p { margin-left: auto; color: var(--subtle); font-size: 12px; }
+
+    /* Product shell */
+    .app-view { background: var(--canvas); }
+    .app-shell { min-height: calc(100vh - 28px); display: grid; grid-template-columns: 226px minmax(0, 1fr); }
+    .side-nav { padding: 22px 16px; background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+    .side-nav .brand { padding: 0 10px 25px; }
+    .nav-label { margin: 18px 11px 8px; color: var(--subtle); font-size: 10px; }
+    .nav-item { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 0; border-radius: var(--r-md); background: transparent; color: var(--muted); text-align: left; cursor: pointer; }
+    .nav-item:hover { background: var(--canvas); color: var(--ink); }
+    .nav-item.active { background: var(--sage); color: var(--sage-ink); font-weight: 600; }
+    .nav-glyph { width: 18px; text-align: center; font-size: 13px; }
+    .side-nav-footer { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); }
+    .side-nav-footer p { margin: 10px 11px 0; color: var(--subtle); font-size: 10px; line-height: 1.5; }
+    .app-main { min-width: 0; }
+    .app-topbar { height: 70px; padding: 0 30px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); background: rgba(251,251,248,.94); }
+    .app-topbar h1 { margin: 0; font: 600 17px/1.3 var(--serif); }
+    .app-topbar .top-actions { margin-left: auto; display: flex; gap: 8px; }
+    .mobile-menu { display: none; }
+    .page { padding: 42px clamp(24px, 4vw, 66px) 70px; }
+    .page-head { display: flex; align-items: end; gap: 24px; margin-bottom: 36px; }
+    .page-head h2 { margin: 7px 0 0; font: 600 clamp(32px, 4vw, 48px)/1.2 var(--serif); }
+    .page-head p { max-width: 470px; margin: 0 0 5px auto; color: var(--muted); line-height: 1.65; }
+    .continue-study { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, .6fr); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+    .continue-main { padding: 34px 38px 34px 0; }
+    .continue-main h3 { max-width: 720px; margin: 14px 0 18px; font: 600 clamp(26px, 3vw, 38px)/1.35 var(--serif); }
+    .scope-line { display: flex; flex-wrap: wrap; gap: 7px; }
+    .scope-line span { padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--r-sm); background: rgba(255,255,255,.45); color: var(--muted); font-size: 11px; }
+    .continue-aside { padding: 34px 0 34px 34px; border-left: 1px solid var(--line); }
+    .continue-aside dl { margin: 0 0 22px; }
+    .continue-aside div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .continue-aside dt { color: var(--subtle); }
+    .continue-aside dd { margin: 0; text-align: right; }
+    .section-head { margin: 58px 0 20px; display: flex; align-items: center; }
+    .section-head h3 { margin: 0; font: 600 23px/1.3 var(--serif); }
+    .section-head button { margin-left: auto; }
+    .study-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .study-card { min-height: 205px; padding: 23px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); cursor: pointer; text-align: left; transition: transform 180ms var(--ease), border-color 180ms var(--ease); }
+    .study-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+    .study-card .card-meta { display: flex; justify-content: space-between; color: var(--subtle); font-size: 11px; }
+    .study-card h4 { margin: 26px 0 24px; font: 600 20px/1.45 var(--serif); }
+    .study-card footer { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+    .home-note { margin-top: 50px; padding: 19px 0; display: flex; gap: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .home-note strong { color: var(--ink); white-space: nowrap; }
+
+    /* Research library */
+    .library-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+    .search-box { min-height: 44px; width: min(360px, 100%); padding: 10px 13px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--white); }
+    .segmented { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+    .segmented button { min-height: 36px; padding: 7px 12px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; }
+    .segmented button.active { background: var(--ink); color: white; }
+    .sort-select { min-height: 44px; margin-left: auto; padding: 8px 34px 8px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--muted); }
+    .library-summary { display: flex; gap: 24px; margin-bottom: 18px; color: var(--subtle); font-size: 11px; }
+    .library-summary strong { color: var(--ink); font-size: 13px; }
+    .research-table { border-top: 1px solid var(--line-strong); }
+    .research-row { min-height: 112px; display: grid; grid-template-columns: 34px minmax(260px, 1.6fr) minmax(150px, .7fr) minmax(140px, .7fr) 90px; align-items: center; gap: 18px; padding: 18px 4px; border-bottom: 1px solid var(--line); }
+    .research-row[hidden] { display: none; }
+    .research-row input { width: 18px; height: 18px; accent-color: var(--ink); }
+    .research-name { cursor: pointer; }
+    .research-name strong { display: block; margin-bottom: 8px; font: 600 18px/1.4 var(--serif); }
+    .research-name span, .research-cell span { display: block; color: var(--subtle); font-size: 10px; }
+    .research-cell strong { display: block; margin-top: 7px; font-size: 12px; }
+    .row-actions { display: flex; justify-content: flex-end; gap: 4px; }
+    .row-actions button { width: 40px; height: 40px; border: 0; border-radius: var(--r-md); background: transparent; cursor: pointer; }
+    .row-actions button:hover { background: var(--canvas); }
+    .bulk-bar { min-height: 54px; display: none; align-items: center; gap: 12px; margin: 0 0 18px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--white); }
+    .bulk-bar.show { display: flex; }
+    .bulk-bar span { font-size: 12px; }
+    .bulk-bar .button:first-of-type { margin-left: auto; }
+    .empty-filter { display: none; padding: 64px 20px; text-align: center; color: var(--muted); }
+    .empty-filter.show { display: block; }
+
+    /* Catalog, methods, snapshots and exports */
+    .context-strip { display: grid; grid-template-columns: 1.4fr repeat(3, minmax(130px, .6fr)); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+    .context-strip > div { min-height: 112px; padding: 24px 22px; border-left: 1px solid var(--line); }
+    .context-strip > div:first-child { border-left: 0; padding-left: 0; }
+    .context-strip span { display: block; color: var(--subtle); font-size: 10px; }
+    .context-strip strong { display: block; margin-top: 10px; font: 600 18px/1.35 var(--serif); }
+    .context-strip p { max-width: 520px; margin: 9px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .section-tabs { display: flex; gap: 4px; margin: 34px 0 20px; border-bottom: 1px solid var(--line); }
+    .section-tabs button { min-height: 44px; padding: 9px 13px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+    .section-tabs button.active { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+    .catalog-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 34px; }
+    .catalog-list { border-top: 1px solid var(--line-strong); }
+    .catalog-row { width: 100%; min-height: 92px; display: grid; grid-template-columns: minmax(190px, 1.2fr) 1fr 110px; align-items: center; gap: 18px; padding: 16px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; cursor: pointer; }
+    .catalog-row:hover, .catalog-row.active { background: rgba(223,232,225,.34); }
+    .catalog-row strong { display: block; font: 600 16px/1.35 var(--serif); }
+    .catalog-row span { display: block; margin-top: 5px; color: var(--subtle); font-size: 10px; }
+    .catalog-row b { color: var(--muted); font-size: 11px; font-weight: 500; }
+    .catalog-detail { align-self: start; padding: 22px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--white); }
+    .catalog-detail h3 { margin: 9px 0 18px; font: 600 23px/1.35 var(--serif); }
+    .detail-list { margin: 0; }
+    .detail-list div { display: grid; grid-template-columns: 90px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 11px; }
+    .detail-list dt { color: var(--subtle); }
+    .detail-list dd { margin: 0; line-height: 1.5; }
+    .quality-ledger { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+    .quality-ledger article { min-height: 190px; padding: 24px; border-left: 1px solid var(--line); }
+    .quality-ledger article:first-child { border-left: 0; padding-left: 0; }
+    .quality-ledger b { color: var(--subtle); font: 600 10px/1 var(--mono); }
+    .quality-ledger strong { display: block; margin: 22px 0 8px; font: 600 30px/1 var(--serif); }
+    .quality-ledger p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; margin-top: 34px; }
+    .method-block { padding: 24px 0; border-top: 1px solid var(--line); }
+    .method-block h3 { margin: 9px 0 12px; font: 600 21px/1.35 var(--serif); }
+    .method-block p { color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .check-list { padding: 0; margin: 16px 0 0; list-style: none; }
+    .check-list li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .check-list i { width: 18px; flex: 0 0 auto; color: var(--sage-ink); font-style: normal; }
+    .snapshot-row, .export-row { min-height: 104px; display: grid; grid-template-columns: minmax(230px, 1.5fr) minmax(150px, .7fr) minmax(160px, .8fr) auto; align-items: center; gap: 20px; border-bottom: 1px solid var(--line); }
+    .snapshot-row:first-child, .export-row:first-child { border-top: 1px solid var(--line-strong); }
+    .snapshot-row h3, .export-row h3 { margin: 0 0 7px; font: 600 17px/1.35 var(--serif); }
+    .snapshot-row p, .export-row p, .snapshot-cell span, .export-cell span { margin: 0; color: var(--subtle); font-size: 10px; }
+    .snapshot-cell strong, .export-cell strong { display: block; margin-top: 6px; font-size: 12px; }
+    .export-config { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 34px; }
+    .config-group { padding: 20px 0; border-top: 1px solid var(--line); }
+    .config-group h3 { margin: 0 0 15px; font: 600 18px/1.35 var(--serif); }
+    .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 18px; }
+    .check-option { min-height: 44px; display: flex; align-items: center; gap: 9px; font-size: 12px; }
+    .check-option input { width: 18px; height: 18px; accent-color: var(--ink); }
+    .export-preview { align-self: start; position: sticky; top: 96px; padding: 24px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--white); }
+    .export-preview h3 { margin: 9px 0 18px; font: 600 24px/1.3 var(--serif); }
+    .export-preview .button { width: 100%; margin-top: 18px; }
+    .progress-track { height: 5px; margin-top: 10px; overflow: hidden; background: var(--line); }
+    .progress-track i { display: block; height: 100%; width: 64%; background: var(--sage-ink); }
+    .inline-notice { margin: 22px 0; padding: 14px 16px; border-left: 3px solid var(--clay-ink); background: #f4eee6; color: #5d5147; font-size: 11px; line-height: 1.65; }
+
+    /* New research */
+    .creation-shell { width: min(1040px, 100%); margin: 0 auto; padding: 38px 32px 70px; }
+    .creation-top { display: flex; align-items: center; gap: 14px; margin-bottom: 42px; }
+    .creation-top .brand { margin-right: auto; }
+    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 42px; border-top: 1px solid var(--line-strong); }
+    .step-marker { padding: 14px 12px 0 0; color: var(--subtle); font-size: 11px; }
+    .step-marker::before { content: ""; display: block; width: 100%; height: 3px; margin-top: -16px; margin-bottom: 14px; background: transparent; }
+    .step-marker.active { color: var(--ink); font-weight: 600; }
+    .step-marker.active::before, .step-marker.complete::before { background: var(--sage-ink); }
+    .creation-step { display: none; }
+    .creation-step.active { display: block; }
+    .creation-intro { max-width: 700px; margin-bottom: 28px; }
+    .creation-intro h1 { margin: 8px 0 12px; font: 600 clamp(34px, 4vw, 52px)/1.2 var(--serif); }
+    .creation-intro p { margin: 0; color: var(--muted); line-height: 1.7; }
+    .template-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .template-option { min-height: 230px; padding: 24px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); cursor: pointer; text-align: left; }
+    .template-option:hover { border-color: var(--line-strong); }
+    .template-option[aria-pressed="true"] { border: 2px solid var(--sage-ink); background: #f3f7f3; }
+    .template-option b { display: block; color: var(--subtle); font: 600 11px/1 var(--mono); }
+    .template-option h2 { margin: 42px 0 12px; font: 600 23px/1.35 var(--serif); }
+    .template-option p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .form-group { display: flex; flex-direction: column; gap: 8px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12px; font-weight: 600; }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; min-height: 46px; padding: 11px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--white); }
+    .form-group [aria-invalid="true"] { border-color: var(--danger); }
+    .form-group textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
+    .form-group small { color: var(--subtle); line-height: 1.5; }
+    .form-error { min-height: 18px; color: var(--danger); font-size: 11px; }
+    .review-sheet { display: grid; grid-template-columns: 1.3fr .7fr; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+    .review-question { padding: 32px 36px 32px 0; }
+    .review-question h2 { margin: 12px 0 18px; font: 600 32px/1.35 var(--serif); }
+    .review-details { padding: 32px 0 32px 32px; border-left: 1px solid var(--line); }
+    .review-details div { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .review-details span { color: var(--subtle); }
+    .creation-actions { display: flex; align-items: center; gap: 10px; margin-top: 34px; }
+    .creation-actions .button:last-child { margin-left: auto; }
+    .creation-save { color: var(--subtle); font-size: 11px; }
+
+    /* Research workspace */
+    .workspace-view { background: var(--surface); }
+    .workspace-top { min-height: 70px; padding: 11px 22px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+    .workspace-top .brand { margin-right: 8px; }
+    .crumb { color: var(--subtle); font-size: 11px; }
+    .workspace-title { min-width: 0; margin-right: auto; }
+    .workspace-title strong { display: block; max-width: 440px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 15px/1.4 var(--serif); }
+    .workspace-title span { color: var(--sage-ink); font-size: 10px; }
+    .workspace-focus { width: min(1280px, 100%); margin: 0 auto; padding: 38px 38px 65px; }
+    .research-question { display: flex; align-items: end; gap: 28px; margin-bottom: 28px; }
+    .research-question h1 { max-width: 800px; margin: 9px 0 15px; font: 600 clamp(28px, 3.4vw, 45px)/1.28 var(--serif); }
+    .research-tools { margin-left: auto; display: flex; gap: 8px; flex: 0 0 auto; }
+    .analysis-plane { padding: 28px 30px 24px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--white); }
+    .analysis-head { display: flex; gap: 30px; align-items: start; }
+    .analysis-head h2 { margin: 8px 0 8px; font: 600 25px/1.35 var(--serif); }
+    .analysis-head p { margin: 0; color: var(--muted); font-size: 12px; }
+    .quality-badge { margin-left: auto; padding: 7px 9px; border-radius: var(--r-sm); background: var(--sage); color: var(--sage-ink); font-size: 11px; white-space: nowrap; }
+    .chart-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 20px 0 26px; padding: 13px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--subtle); font-size: 10px; }
+    .chart { height: 310px; position: relative; background: repeating-linear-gradient(to bottom, transparent 0, transparent 73px, #eceae4 74px); }
+    .chart svg { width: 100%; height: 270px; overflow: visible; }
+    .chart polyline { fill: none; stroke: #355f53; stroke-width: 3; vector-effect: non-scaling-stroke; }
+    .chart polyline.secondary { stroke: #9b795c; stroke-dasharray: 5 4; }
+    .chart .axis { height: 28px; display: grid; grid-template-columns: repeat(12, 1fr); color: var(--subtle); font-size: 9px; }
+    .chart .axis span { text-align: center; }
+    .legend { display: flex; gap: 22px; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .legend i { width: 18px; height: 2px; display: inline-block; margin-right: 7px; vertical-align: middle; background: #355f53; }
+    .legend i.secondary { background: #9b795c; }
+    .evidence-strip { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 24px; border-top: 1px solid var(--line); }
+    .evidence-strip div { padding: 18px 18px 0 0; }
+    .evidence-strip span { display: block; color: var(--subtle); font-size: 10px; }
+    .evidence-strip strong { display: block; margin-top: 6px; font-size: 13px; }
+    .below-plane { min-height: 54px; display: flex; align-items: center; color: var(--subtle); font-size: 11px; }
+    .below-plane button { margin-left: auto; }
+    .drawer { position: fixed; top: 0; bottom: 0; width: min(420px, 92vw); z-index: 30; background: var(--surface); box-shadow: var(--shadow); transition: transform 240ms var(--ease); }
+    .drawer.left { left: 0; width: min(520px, 96vw); transform: translateX(-105%); }
+    .drawer.right { right: 0; transform: translateX(105%); }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head { height: 70px; padding: 0 22px; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+    .drawer-head strong { font: 600 18px/1.3 var(--serif); }
+    .drawer-head button { margin-left: auto; }
+    .drawer-body { padding: 28px 24px 50px; overflow: auto; height: calc(100vh - 70px); }
+    .drawer-body h2 { margin: 10px 0 24px; font: 600 26px/1.35 var(--serif); }
+    .field { padding: 15px 0; border-bottom: 1px solid var(--line); }
+    .field span { display: block; margin-bottom: 6px; color: var(--subtle); font-size: 10px; }
+    .field strong { font-size: 13px; font-weight: 600; }
+    .variable-tabs { display: flex; gap: 4px; margin: 24px 0 14px; border-bottom: 1px solid var(--line); }
+    .variable-tabs button { min-height: 40px; padding: 8px 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+    .variable-tabs button.active { border-color: var(--sage-ink); color: var(--ink); font-weight: 600; }
+    .variable-search { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: white; }
+    .variable-list { margin-top: 12px; border-top: 1px solid var(--line); }
+    .variable-item { width: 100%; min-height: 68px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 12px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; cursor: pointer; }
+    .variable-item:hover { background: rgba(223,232,225,.35); }
+    .variable-item strong { display: block; font-size: 13px; }
+    .variable-item span { display: block; margin-top: 5px; color: var(--subtle); font-size: 10px; }
+    .variable-item em { padding: 5px 7px; border-radius: var(--r-sm); background: var(--canvas); color: var(--muted); font-size: 10px; font-style: normal; }
+    .selected-variables { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0 18px; }
+    .selected-variable { display: inline-flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--white); font-size: 11px; }
+    .selected-variable b { color: var(--sage-ink); font-size: 9px; }
+    .selected-variable button { width: 22px; height: 22px; border: 0; background: transparent; cursor: pointer; }
+    .pending-bar { position: fixed; left: 50%; bottom: 18px; z-index: 18; width: min(1040px, calc(100% - 36px)); min-height: 70px; display: none; align-items: center; gap: 12px; padding: 12px 14px 12px 18px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow); transform: translateX(-50%); }
+    .pending-bar.show { display: flex; }
+    .pending-copy { min-width: 150px; }
+    .pending-copy strong { display: block; font: 600 14px/1.3 var(--serif); }
+    .pending-copy span { color: var(--subtle); font-size: 10px; }
+    .pending-changes { min-width: 0; display: flex; gap: 6px; overflow-x: auto; }
+    .change-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 6px 8px; border-radius: var(--r-sm); background: var(--clay); color: var(--clay-ink); font-size: 10px; }
+    .change-chip button { width: 22px; height: 22px; border: 0; background: transparent; cursor: pointer; }
+    .pending-actions { margin-left: auto; display: flex; gap: 7px; flex: 0 0 auto; }
+    .analysis-plane.updating { opacity: .62; }
+    .analysis-plane.updating::after { content: "正在保留旧结果并查询新状态…"; display: block; margin-top: 18px; padding: 10px; background: var(--mist); color: var(--mist-ink); font-size: 11px; }
+    .callout { margin-top: 22px; padding: 16px; border-left: 3px solid var(--clay-ink); background: #f4eee6; color: #5d5147; font-size: 12px; line-height: 1.7; }
+    .judgement { width: 100%; min-height: 120px; margin-top: 10px; padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: white; resize: vertical; line-height: 1.6; }
+    .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(23,24,22,.22); opacity: 0; visibility: hidden; transition: opacity 180ms var(--ease); }
+    .overlay.show { opacity: 1; visibility: visible; }
+    .toast { position: fixed; left: 50%; bottom: 24px; z-index: 50; transform: translate(-50%, 20px); opacity: 0; padding: 12px 16px; border-radius: var(--r-md); background: var(--ink); color: white; font-size: 12px; transition: 180ms var(--ease); pointer-events: none; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+    @media (max-width: 980px) {
+      .landing-nav nav button:not(.nav-enter) { display: none; }
+      .data-state, .boundary, .continue-study { grid-template-columns: 1fr; }
+      .state-copy, .continue-aside { border: 0; border-bottom: 1px solid var(--line); }
+      .continue-aside { padding-left: 0; }
+      .capabilities { grid-template-columns: 1fr; }
+      .capability { min-height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      .capability:last-child { border-bottom: 0; }
+      .capability b { margin-bottom: 24px; }
+      .app-shell { grid-template-columns: 1fr; }
+      .side-nav { position: fixed; inset: 28px auto 0 0; z-index: 40; width: 240px; transform: translateX(-105%); transition: transform 240ms var(--ease); box-shadow: var(--shadow); }
+      .side-nav.open { transform: translateX(0); }
+      .mobile-menu { display: inline-grid; }
+      .study-grid { grid-template-columns: 1fr 1fr; }
+      .research-row { grid-template-columns: 34px minmax(240px, 1fr) 140px 70px; }
+      .research-row .research-cell:nth-of-type(3) { display: none; }
+      .template-grid { grid-template-columns: 1fr; }
+      .template-option { min-height: 170px; }
+      .template-option h2 { margin-top: 24px; }
+      .review-sheet { grid-template-columns: 1fr; }
+      .review-details { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+      .research-question { align-items: start; flex-direction: column; }
+      .research-tools { margin-left: 0; }
+      .context-strip { grid-template-columns: 1fr 1fr; }
+      .context-strip > div:nth-child(3) { border-left: 0; }
+      .catalog-layout, .export-config { grid-template-columns: 1fr; }
+      .catalog-detail, .export-preview { position: static; }
+      .quality-ledger { grid-template-columns: 1fr; }
+      .quality-ledger article, .quality-ledger article:first-child { min-height: auto; padding: 22px 0; border-left: 0; border-bottom: 1px solid var(--line); }
+    }
+
+    @media (max-width: 680px) {
+      .landing-nav { padding: 0 18px; }
+      .brand strong { font-size: 14px; }
+      .hero { min-height: 700px; padding: 142px 18px 70px; }
+      .hero h1 { font-size: clamp(40px, 12vw, 58px); }
+      .hero-actions { width: 100%; flex-direction: column; }
+      .band { padding: 76px 18px; }
+      .state-copy, .state-list { padding: 26px 20px; }
+      .state-row { grid-template-columns: 1fr auto; gap: 8px; padding: 13px 0; }
+      .state-row span { grid-column: 1 / -1; }
+      .boundary { gap: 36px; }
+      .landing-footer { align-items: flex-start; flex-direction: column; }
+      .landing-footer p { margin: 0; }
+      .app-topbar { padding: 0 16px; }
+      .app-topbar .top-actions .button:not(.primary) { display: none; }
+      .page { padding: 30px 18px 55px; }
+      .page-head { align-items: start; flex-direction: column; }
+      .page-head p { margin: 0; }
+      .continue-main { padding-right: 0; }
+      .study-grid { grid-template-columns: 1fr; }
+      .library-toolbar { align-items: stretch; flex-direction: column; }
+      .search-box { width: 100%; }
+      .sort-select { margin-left: 0; }
+      .library-summary { flex-wrap: wrap; gap: 10px 18px; }
+      .research-row { grid-template-columns: 28px minmax(0, 1fr) 44px; min-height: 108px; gap: 10px; }
+      .research-row .research-cell { display: none; }
+      .research-name strong { font-size: 16px; }
+      .creation-shell { padding: 26px 18px 60px; }
+      .creation-top { margin-bottom: 34px; }
+      .creation-top .creation-save { display: none; }
+      .step-marker { font-size: 9px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: auto; }
+      .review-question { padding-right: 0; }
+      .creation-actions { flex-wrap: wrap; }
+      .creation-actions .button:last-child { margin-left: 0; }
+      .workspace-top { padding: 10px 14px; }
+      .workspace-top .crumb, .workspace-top .button:not(.primary), .workspace-top .icon-button.help { display: none; }
+      .workspace-title strong { max-width: 180px; }
+      .workspace-focus { padding: 28px 16px 48px; }
+      .research-tools { width: 100%; }
+      .research-tools button { flex: 1; }
+      .analysis-plane { padding: 22px 16px; }
+      .analysis-head { flex-direction: column; gap: 12px; }
+      .quality-badge { margin-left: 0; }
+      .chart { height: 260px; overflow: hidden; }
+      .chart svg { height: 220px; min-width: 0; }
+      .chart .axis { min-width: 0; font-size: 8px; }
+      .evidence-strip { grid-template-columns: 1fr 1fr; }
+      .below-plane { align-items: flex-start; flex-direction: column; gap: 10px; padding: 16px 0; }
+      .below-plane button { margin-left: 0; }
+      .pending-bar { bottom: 8px; width: calc(100% - 16px); align-items: stretch; flex-direction: column; }
+      .pending-copy { min-width: 0; }
+      .pending-changes { width: 100%; }
+      .pending-actions { width: 100%; margin-left: 0; }
+      .pending-actions .button { flex: 1; }
+      .context-strip { grid-template-columns: 1fr; }
+      .context-strip > div, .context-strip > div:first-child, .context-strip > div:nth-child(3) { min-height: auto; padding: 18px 0; border-left: 0; border-bottom: 1px solid var(--line); }
+      .section-tabs { overflow-x: auto; }
+      .section-tabs button { flex: 0 0 auto; }
+      .catalog-row { grid-template-columns: 1fr auto; }
+      .catalog-row b { grid-column: 1 / -1; }
+      .catalog-detail { padding: 18px; }
+      .method-grid, .check-grid { grid-template-columns: 1fr; }
+      .snapshot-row, .export-row { grid-template-columns: 1fr auto; gap: 10px 14px; padding: 18px 0; }
+      .snapshot-cell, .export-cell { grid-column: 1 / -1; }
+      .snapshot-row .button, .export-row .button { grid-column: 2; grid-row: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 70ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main-content">跳到主要内容</a>
+  <div class="status-bar">测试环境 · 身份认证未启用 · 页面内容与图表均为设计演示</div>
+
+  <section class="view active" id="landing" aria-labelledby="landing-title">
+    <header class="landing-nav">
+      <a class="brand" href="#landing" aria-label="Employ26 首页">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <strong>Employ26</strong>
+      </a>
+      <nav aria-label="入口页导航">
+        <button data-scroll="data-status">数据状态</button>
+        <button data-scroll="method-boundary">方法说明</button>
+        <button data-demo="维护中心为次级入口，本轮暂未展开">维护中心</button>
+        <button class="nav-enter" data-view="home">进入工作台</button>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <section class="hero">
+        <div class="constellation" aria-label="研究维度：地区、时间、平台、职业与技能">
+          <span>地</span><span>时</span><span>台</span><span>职</span><span>技</span>
+        </div>
+        <h1 id="landing-title">让招聘信息成为<br><em>可复现的研究证据</em></h1>
+        <p>Employ26 是面向项目内部核心人员的广东招聘数据科研工作台。从提出问题、核查质量，到固化快照与导出，每一步都保留清楚的依据。</p>
+        <div class="hero-actions">
+          <button class="button primary" data-view="home">进入科研工作台　→</button>
+          <button class="button" data-scroll="method-boundary">查看数据与方法</button>
+        </div>
+        <span class="hero-note">广东省及 21 个地级市 · 正式数据版本与最近完整月待核验</span>
+      </section>
+
+      <section class="band tinted" id="data-status">
+        <div class="band-inner">
+          <div class="section-intro">
+            <span class="eyebrow">01 / 当前可研究数据</span>
+            <h2>知道数据能够回答什么，<br>也知道它尚不能证明什么</h2>
+            <p>入口页只呈现研究准备状态，不展示未经核验的结论。所有未知值明确保留为“待核验”。</p>
+          </div>
+          <div class="artifact">
+            <div class="artifact-bar"><i></i><i></i><i></i><strong>数据准备状态</strong><span>设计演示 · 2026-08-09</span></div>
+            <div class="data-state">
+              <div class="state-copy">
+                <span class="eyebrow">共同事实底座</span>
+                <h3>广东招聘信息记录</h3>
+                <p>地区、时间、平台、行业、职业、技能与专业是可组合的研究维度，而不是彼此割裂的主题页面。</p>
+              </div>
+              <div class="state-list">
+                <div class="state-row"><span>地理范围</span><strong>广东省 · 21 个地级市</strong><em class="tag ok">范围已确认</em></div>
+                <div class="state-row"><span>记录规模</span><strong>约千万级招聘信息记录</strong><em class="tag limit">权威总量待核验</em></div>
+                <div class="state-row"><span>默认时间</span><strong>最近一个通过完整性检查的自然月</strong><em class="tag">月份待核验</em></div>
+                <div class="state-row"><span>NLP 质量</span><strong>已验证 / 高置信度 / 探索性 / 未匹配</strong><em class="tag ok">四层规则已确认</em></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="band-inner">
+          <div class="section-intro">
+            <span class="eyebrow">02 / 一条完整研究链路</span>
+            <h2>从研究问题开始，<br>而不是从一张大屏开始</h2>
+          </div>
+          <div class="capabilities">
+            <article class="capability"><b>01</b><h3>构建研究</h3><p>确定问题，选择地区、时间、平台、指标、变量和质量层。研究定义会持续保存。</p></article>
+            <article class="capability"><b>02</b><h3>核查证据</h3><p>每个结果都带着分母、样本、缺失、模型版本与可比状态，并可回到招聘信息样本。</p></article>
+            <article class="capability"><b>03</b><h3>固化产物</h3><p>创建不可变研究快照，再按内容、字段、质量层与格式配置可追溯导出。</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="band tinted" id="method-boundary">
+        <div class="band-inner boundary">
+          <blockquote>一条招聘信息记录，<br>不等于一个真实岗位空缺。</blockquote>
+          <div>
+            <span class="eyebrow">03 / 方法透明</span>
+            <p>去重规则尚未通过正式数据库核验前，Employ26 使用“原始招聘信息记录数”表达，不把记录数包装为招聘人数、就业人数或真实空缺数。</p>
+            <button class="button" data-demo="方法与质量页面将在下一阶段展开">阅读方法与质量　→</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="landing-footer">
+      <a class="brand" href="#landing"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>Employ26</strong></a>
+      <p>广东招聘数据科研工作台 · v0.3 人文型数字研究室方向稿</p>
+    </footer>
+  </section>
+
+  <section class="view app-view" id="home" aria-labelledby="home-title">
+    <div class="app-shell">
+      <aside class="side-nav" id="side-nav" aria-label="科研工作台导航">
+        <a class="brand" href="#" data-view="landing"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>Employ26</strong></a>
+        <span class="nav-label">科研工作台</span>
+        <button class="nav-item active" data-view="home"><span class="nav-glyph">⌂</span>研究首页</button>
+        <button class="nav-item" data-view="library"><span class="nav-glyph">□</span>研究库</button>
+        <button class="nav-item" data-view="catalog"><span class="nav-glyph">≡</span>数据目录</button>
+        <button class="nav-item" data-view="exports"><span class="nav-glyph">↓</span>导出中心</button>
+        <button class="nav-item" data-view="methods"><span class="nav-glyph">?</span>方法与质量</button>
+        <span class="nav-label">系统</span>
+        <button class="nav-item" data-demo="维护中心是次级工作区，本轮暂未展开"><span class="nav-glyph">◇</span>维护中心</button>
+        <div class="side-nav-footer">
+          <button class="nav-item" data-view="landing"><span class="nav-glyph">←</span>返回入口页</button>
+          <p>测试环境<br>身份认证未启用</p>
+        </div>
+      </aside>
+
+      <div class="app-main">
+        <header class="app-topbar">
+          <button class="icon-button mobile-menu" data-menu aria-label="打开导航">☰</button>
+          <h1>科研工作台</h1>
+          <div class="top-actions">
+            <button class="button" data-view="library">打开研究库</button>
+            <button class="button primary" data-view="create">新建研究</button>
+          </div>
+        </header>
+
+        <main class="page">
+          <header class="page-head">
+            <div><span class="eyebrow">项目研究空间</span><h2 id="home-title">继续一项研究</h2></div>
+            <p>从上次保存的位置继续，或者建立一个新的研究问题。这里呈现工作对象，不展示自动生成的结论。</p>
+          </header>
+
+          <section class="continue-study" aria-labelledby="continue-title">
+            <div class="continue-main">
+              <span class="eyebrow">最近编辑 · 研究 R-026</span>
+              <h3 id="continue-title">不同月份中，广东各地级市的招聘信息记录如何分布？</h3>
+              <div class="scope-line"><span>广东省 21 市</span><span>2025 年度</span><span>全部平台</span><span>已验证 + 高置信度</span></div>
+            </div>
+            <div class="continue-aside">
+              <dl>
+                <div><dt>状态</dt><dd>草稿 · 已自动保存</dd></div>
+                <div><dt>最后更新</dt><dd>今天 17:24</dd></div>
+                <div><dt>数据版本</dt><dd>待正式核验</dd></div>
+                <div><dt>当前视图</dt><dd>月度折线</dd></div>
+              </dl>
+              <button class="button primary" data-view="workspace">继续研究　→</button>
+            </div>
+          </section>
+
+          <div class="section-head"><h3>项目研究库</h3><button class="button quiet" data-view="library">查看全部　→</button></div>
+          <div class="study-grid">
+            <button class="study-card" data-view="workspace"><span class="card-meta"><span>草稿</span><span>R-026</span></span><h4>广东招聘信息月度地区分布核查</h4><footer><span class="tag ok">已验证 + 高置信度</span><span>刚刚保存</span></footer></button>
+            <button class="study-card" data-view="snapshots"><span class="card-meta"><span>快照</span><span>S-012</span></span><h4>平台构成与 NLP 质量层比较</h4><footer><span class="tag limit">含探索性结果</span><span>2 天前</span></footer></button>
+            <button class="study-card" data-demo="该研究草稿将在研究库阶段展开"><span class="card-meta"><span>草稿</span><span>R-019</span></span><h4>职业与技能结构观察</h4><footer><span class="tag">可比性待核验</span><span>5 天前</span></footer></button>
+          </div>
+
+          <div class="home-note"><strong>研究边界</strong><span>系统呈现确定性事实、比较与质量信息；科研解释和人工研判由项目核心负责人完成。</span></div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="view app-view" id="library" aria-labelledby="library-title">
+    <div class="app-shell">
+      <aside class="side-nav" id="side-nav-library" aria-label="科研工作台导航">
+        <a class="brand" href="#" data-view="landing"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>Employ26</strong></a>
+        <span class="nav-label">科研工作台</span>
+        <button class="nav-item" data-view="home"><span class="nav-glyph">⌂</span>研究首页</button>
+        <button class="nav-item active" data-view="library"><span class="nav-glyph">□</span>研究库</button>
+        <button class="nav-item" data-view="catalog"><span class="nav-glyph">≡</span>数据目录</button>
+        <button class="nav-item" data-view="exports"><span class="nav-glyph">↓</span>导出中心</button>
+        <button class="nav-item" data-view="methods"><span class="nav-glyph">?</span>方法与质量</button>
+        <span class="nav-label">系统</span>
+        <button class="nav-item" data-demo="维护中心是次级工作区，本轮暂未展开"><span class="nav-glyph">◇</span>维护中心</button>
+        <div class="side-nav-footer"><button class="nav-item" data-view="landing"><span class="nav-glyph">←</span>返回入口页</button><p>测试环境<br>身份认证未启用</p></div>
+      </aside>
+
+      <div class="app-main">
+        <header class="app-topbar">
+          <button class="icon-button mobile-menu" data-menu="side-nav-library" aria-label="打开导航">☰</button>
+          <h1>项目研究库</h1>
+          <div class="top-actions"><button class="button primary" data-view="create">新建研究</button></div>
+        </header>
+        <main class="page">
+          <header class="page-head">
+            <div><span class="eyebrow">单一项目级空间</span><h2 id="library-title">全部研究</h2></div>
+            <p>研究草稿持续保存，快照保持不可变。归档只移出日常视图，不删除研究定义和证据引用。</p>
+          </header>
+
+          <div class="library-toolbar">
+            <label class="sr-only" for="library-search">搜索研究</label>
+            <input class="search-box" id="library-search" type="search" placeholder="搜索名称、问题或研究编号">
+            <div class="segmented" aria-label="研究状态筛选">
+              <button class="active" data-library-filter="all" aria-pressed="true">全部</button>
+              <button data-library-filter="draft" aria-pressed="false">草稿</button>
+              <button data-library-filter="snapshot" aria-pressed="false">有快照</button>
+              <button data-library-filter="archived" aria-pressed="false">已归档</button>
+            </div>
+            <select class="sort-select" aria-label="研究排序"><option>最近更新</option><option>最早创建</option><option>名称排序</option></select>
+          </div>
+          <div class="library-summary"><span><strong>6</strong> 项研究</span><span><strong>3</strong> 个草稿</span><span><strong>2</strong> 个不可变快照</span><span><strong>1</strong> 项已归档</span></div>
+          <div class="bulk-bar" id="bulk-bar" role="status"><span><strong id="selected-count">0</strong> 项已选择</span><button class="button" data-bulk="archive">归档</button><button class="button" data-bulk="copy">复制</button><button class="button quiet" data-bulk="clear">取消选择</button></div>
+
+          <div class="research-table" aria-label="研究列表">
+            <article class="research-row" data-status="draft" data-search="广东招聘信息月度地区分布核查 不同月份 地级市 R-026">
+              <input type="checkbox" class="research-check" aria-label="选择广东招聘信息月度地区分布核查">
+              <div class="research-name" data-view="workspace" tabindex="0"><strong>广东招聘信息月度地区分布核查</strong><span>R-026 · 不同月份中，广东各地级市的招聘信息记录如何分布？</span></div>
+              <div class="research-cell"><span>范围</span><strong>广东 21 市 · 2025 年度</strong></div>
+              <div class="research-cell"><span>质量 / 版本</span><strong>已验证 + 高置信度 · 待核验</strong></div>
+              <div class="row-actions"><button aria-label="继续研究" data-view="workspace">→</button><button aria-label="更多操作" data-row-menu>•••</button></div>
+            </article>
+            <article class="research-row" data-status="snapshot" data-search="平台构成 NLP 质量层比较 S-012">
+              <input type="checkbox" class="research-check" aria-label="选择平台构成与 NLP 质量层比较">
+              <div class="research-name" tabindex="0" data-demo="快照 S-012 不可变；可查看或复制为新研究"><strong>平台构成与 NLP 质量层比较</strong><span>R-022 · 快照 S-012 · 2 天前创建</span></div>
+              <div class="research-cell"><span>范围</span><strong>广东全省 · 全部平台</strong></div>
+              <div class="research-cell"><span>质量 / 版本</span><strong>含探索性结果 · 模型待核验</strong></div>
+              <div class="row-actions"><button aria-label="查看快照" data-demo="打开不可变快照 S-012">→</button><button aria-label="更多操作" data-row-menu>•••</button></div>
+            </article>
+            <article class="research-row" data-status="draft" data-search="职业 技能 结构 观察 R-019">
+              <input type="checkbox" class="research-check" aria-label="选择职业与技能结构观察">
+              <div class="research-name" tabindex="0" data-demo="打开研究草稿 R-019"><strong>职业与技能结构观察</strong><span>R-019 · 技能抽取质量限制持续显示</span></div>
+              <div class="research-cell"><span>范围</span><strong>2025 年第 2 季度</strong></div>
+              <div class="research-cell"><span>质量 / 版本</span><strong>可比性待核验</strong></div>
+              <div class="row-actions"><button aria-label="继续研究" data-demo="继续研究 R-019">→</button><button aria-label="更多操作" data-row-menu>•••</button></div>
+            </article>
+            <article class="research-row" data-status="snapshot" data-search="广州 深圳 两期 比较 S-008">
+              <input type="checkbox" class="research-check" aria-label="选择广州与深圳两期比较">
+              <div class="research-name" tabindex="0" data-demo="打开不可变快照 S-008"><strong>广州与深圳两期记录构成比较</strong><span>R-015 · 快照 S-008 · 2026-08-03</span></div>
+              <div class="research-cell"><span>范围</span><strong>广州 / 深圳 · 两期比较</strong></div>
+              <div class="research-cell"><span>质量 / 版本</span><strong>平台集合一致</strong></div>
+              <div class="row-actions"><button aria-label="查看快照" data-demo="打开不可变快照 S-008">→</button><button aria-label="更多操作" data-row-menu>•••</button></div>
+            </article>
+            <article class="research-row" data-status="draft" data-search="行业 职业 分布 初步 核查 R-011">
+              <input type="checkbox" class="research-check" aria-label="选择行业与职业分布初步核查">
+              <div class="research-name" tabindex="0" data-demo="打开研究草稿 R-011"><strong>行业与职业分布初步核查</strong><span>R-011 · 保存失败后已保留本地恢复副本</span></div>
+              <div class="research-cell"><span>范围</span><strong>广东全省 · 单月</strong></div>
+              <div class="research-cell"><span>质量 / 版本</span><strong style="color:var(--danger)">保存待重试</strong></div>
+              <div class="row-actions"><button aria-label="继续研究" data-demo="继续并重试保存 R-011">→</button><button aria-label="更多操作" data-row-menu>•••</button></div>
+            </article>
+            <article class="research-row" data-status="archived" data-search="历史 平台 覆盖率 复核 R-004">
+              <input type="checkbox" class="research-check" aria-label="选择历史平台覆盖率复核">
+              <div class="research-name" tabindex="0" data-demo="查看已归档研究 R-004"><strong>历史平台覆盖率复核</strong><span>R-004 · 已归档 · 研究定义仍保留</span></div>
+              <div class="research-cell"><span>范围</span><strong>历史数据 · 全部平台</strong></div>
+              <div class="research-cell"><span>质量 / 版本</span><strong>归档于 2026-07-20</strong></div>
+              <div class="row-actions"><button aria-label="恢复研究" data-demo="研究 R-004 已恢复到研究库">↥</button><button aria-label="更多操作" data-row-menu>•••</button></div>
+            </article>
+          </div>
+          <div class="empty-filter" id="empty-filter"><strong>没有符合条件的研究</strong><p>修改搜索词或状态筛选，不会改变任何研究对象。</p></div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="view app-view" id="catalog" aria-labelledby="catalog-title">
+    <div class="app-shell">
+      <aside class="side-nav" id="side-nav-catalog" aria-label="科研工作台导航">
+        <a class="brand" href="#" data-view="landing"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>Employ26</strong></a>
+        <span class="nav-label">科研工作台</span>
+        <button class="nav-item" data-view="home"><span class="nav-glyph">⌂</span>研究首页</button><button class="nav-item" data-view="library"><span class="nav-glyph">□</span>研究库</button><button class="nav-item active" data-view="catalog"><span class="nav-glyph">≡</span>数据目录</button><button class="nav-item" data-view="exports"><span class="nav-glyph">↓</span>导出中心</button><button class="nav-item" data-view="methods"><span class="nav-glyph">?</span>方法与质量</button>
+        <span class="nav-label">系统</span><button class="nav-item" data-demo="维护中心将在下一轮展开"><span class="nav-glyph">◇</span>维护中心</button>
+        <div class="side-nav-footer"><button class="nav-item" data-view="landing"><span class="nav-glyph">←</span>返回入口页</button><p>测试环境<br>身份认证未启用</p></div>
+      </aside>
+      <div class="app-main">
+        <header class="app-topbar"><button class="icon-button mobile-menu" data-menu="side-nav-catalog" aria-label="打开导航">☰</button><h1>数据目录</h1><div class="top-actions"><button class="button" data-view="methods">查看方法边界</button><button class="button primary" data-view="create">用数据新建研究</button></div></header>
+        <main class="page">
+          <header class="page-head"><div><span class="eyebrow">可研究内容与来源</span><h2 id="catalog-title">认识数据，再开始提问</h2></div><p>目录说明变量能回答什么、来自哪里、经过何种处理。它不展示招聘结论，也不把尚未核验的版本写成已确定事实。</p></header>
+          <section class="context-strip" aria-label="当前数据状态"><div><span>共同事实底座</span><strong>招聘信息记录</strong><p>一条记录不等于一个真实岗位空缺、招聘人数或就业人数。正式统计默认采用已验证与高置信度质量层。</p></div><div><span>资料记录总量</span><strong>10,416,815</strong><p>来自项目资料，待数据库核验</p></div><div><span>地理范围</span><strong>广东省 · 21 市</strong><p>不含区县与省际比较</p></div><div><span>最近完整月</span><strong>待核验</strong><p>不能按当前日期推算</p></div></section>
+          <div class="section-tabs" aria-label="数据目录类别"><button class="active" data-catalog-filter="all" aria-pressed="true">全部变量</button><button data-catalog-filter="original" aria-pressed="false">原始字段</button><button data-catalog-filter="derived" aria-pressed="false">派生字段</button><button data-catalog-filter="quality" aria-pressed="false">质量与版本</button></div>
+          <div class="catalog-layout">
+            <div><label class="sr-only" for="catalog-search">搜索数据目录</label><input class="search-box" id="catalog-search" type="search" placeholder="搜索地区、职业、技能、平台……"><div class="catalog-list" id="catalog-list">
+              <button class="catalog-row active" data-kind="original" data-catalog-key="record"><span><strong>招聘信息记录</strong><span>事实底座 · 每条采集记录</span></span><b>指标 / 样本</b><span class="tag ok">可追溯</span></button>
+              <button class="catalog-row" data-kind="original" data-catalog-key="city"><span><strong>地级市</strong><span>广东省 21 个地级市</span></span><b>分组 / 筛选</b><span class="tag">来源待核验</span></button>
+              <button class="catalog-row" data-kind="original" data-catalog-key="platform"><span><strong>招聘平台</strong><span>前程无忧、猎聘、智联招聘</span></span><b>分组 / 比较</b><span class="tag limit">构成需透明</span></button>
+              <button class="catalog-row" data-kind="derived" data-catalog-key="occupation"><span><strong>职业分类</strong><span>NLP 派生 · 需显示模型与质量层</span></span><b>分组 / 筛选</b><span class="tag">版本待核验</span></button>
+              <button class="catalog-row" data-kind="derived" data-catalog-key="skill"><span><strong>技能类别</strong><span>NLP 抽取 · 覆盖率与精确率有限</span></span><b>分组 / 筛选</b><span class="tag limit">存在限制</span></button>
+              <button class="catalog-row" data-kind="quality" data-catalog-key="quality"><span><strong>NLP 质量层</strong><span>已验证、高置信度、探索性、未处理</span></span><b>质量 / 分母</b><span class="tag ok">必须常显</span></button>
+            </div></div>
+            <aside class="catalog-detail" aria-live="polite"><span class="eyebrow">变量说明</span><h3 id="catalog-detail-title">招聘信息记录</h3><dl class="detail-list"><div><dt>定义</dt><dd id="catalog-definition">从招聘平台采集并进入研究底座的一条信息记录。</dd></div><div><dt>可用角色</dt><dd id="catalog-role">指标、样本、证据回溯</dd></div><div><dt>统计口径</dt><dd id="catalog-unit">原始招聘信息记录数</dd></div><div><dt>必要提示</dt><dd id="catalog-warning">不等于真实岗位空缺、招聘人数或就业人数。</dd></div><div><dt>版本状态</dt><dd id="catalog-version">正式数据库与去重规则待核验</dd></div></dl><button class="button primary" data-view="create">以此为起点新建研究</button></aside>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <section class="view app-view" id="methods" aria-labelledby="methods-title">
+    <div class="app-shell"><aside class="side-nav" id="side-nav-methods" aria-label="科研工作台导航"><a class="brand" href="#" data-view="landing"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>Employ26</strong></a><span class="nav-label">科研工作台</span><button class="nav-item" data-view="home"><span class="nav-glyph">⌂</span>研究首页</button><button class="nav-item" data-view="library"><span class="nav-glyph">□</span>研究库</button><button class="nav-item" data-view="catalog"><span class="nav-glyph">≡</span>数据目录</button><button class="nav-item" data-view="exports"><span class="nav-glyph">↓</span>导出中心</button><button class="nav-item active" data-view="methods"><span class="nav-glyph">?</span>方法与质量</button><span class="nav-label">系统</span><button class="nav-item" data-demo="维护中心将在下一轮展开"><span class="nav-glyph">◇</span>维护中心</button><div class="side-nav-footer"><button class="nav-item" data-view="landing"><span class="nav-glyph">←</span>返回入口页</button><p>测试环境<br>身份认证未启用</p></div></aside>
+      <div class="app-main"><header class="app-topbar"><button class="icon-button mobile-menu" data-menu="side-nav-methods" aria-label="打开导航">☰</button><h1>方法与质量</h1><div class="top-actions"><button class="button primary" data-view="catalog">打开数据目录</button></div></header><main class="page">
+        <header class="page-head"><div><span class="eyebrow">METHOD & QUALITY</span><h2 id="methods-title">把限制放在结果旁边</h2></div><p>质量不是页脚声明，而是每次比较、每张图表和每份导出的组成部分。以下数值来自项目资料记录，尚未通过正式工程复核。</p></header>
+        <section class="quality-ledger" aria-label="技能抽取资料记录"><article><b>SKILL COVERAGE</b><strong>79%</strong><p>历史目标高于 90%，资料记录显示尚未达标。未匹配与未处理不能从分母中消失。</p></article><article><b>PRECISION</b><strong>72%</strong><p>历史目标高于 85%，资料记录显示尚未达标。不得用“智能识别准确”概括。</p></article><article><b>DIMENSION ACCURACY</b><strong>87%</strong><p>历史目标高于 85%，资料记录显示达标；仍需显示模型、版本、阈值和样本核验方式。</p></article></section>
+        <div class="inline-notice"><strong>当前方法状态：</strong> 数据版本、模型版本、最近完整自然月、平台跨期可比性与地图来源仍待正式工程核验。界面不会把这些未知项隐藏为“正常”。</div>
+        <div class="method-grid"><section class="method-block"><span class="eyebrow">四级质量层</span><h3>默认只进入可靠统计的两层</h3><ul class="check-list"><li><i>●</i><span><strong>已验证</strong><br>经过人工或权威规则确认。</span></li><li><i>●</i><span><strong>高置信度</strong><br>达到约定阈值，默认纳入正式统计。</span></li><li><i>△</i><span><strong>探索性</strong><br>必须主动启用，并持续显示降级提示。</span></li><li><i>○</i><span><strong>未匹配或未处理</strong><br>保留在分母与质量说明中。</span></li></ul></section><section class="method-block"><span class="eyebrow">跨期比较</span><h3>五项一致，才默认可比</h3><ul class="check-list"><li><i>✓</i><span>平台集合一致</span></li><li><i>✓</i><span>采集范围与时间完整性一致</span></li><li><i>✓</i><span>处理与去重规则一致</span></li><li><i>✓</i><span>模型与阈值一致</span></li><li><i>✓</i><span>统计口径与质量层一致</span></li></ul></section><section class="method-block"><span class="eyebrow">表达边界</span><h3>系统不代替人工研判</h3><p>产品提供确定性事实、确定性比较和质量信息；原因、结论、政策建议与预测不由生成式 AI 自动撰写。</p></section><section class="method-block"><span class="eyebrow">证据回溯</span><h3>聚合必须能回到样本</h3><p>每个图表和表格都应携带指标、分母、平台、质量层、缺失项、数据版本、模型版本、可比性与当前筛选。</p><button class="button" data-view="workspace">在研究工作区查看示例</button></section></div>
+      </main></div>
+    </div>
+  </section>
+
+  <section class="view app-view" id="snapshots" aria-labelledby="snapshots-title">
+    <div class="app-shell"><aside class="side-nav" id="side-nav-snapshots" aria-label="科研工作台导航"><a class="brand" href="#" data-view="landing"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>Employ26</strong></a><span class="nav-label">当前研究</span><button class="nav-item" data-view="workspace"><span class="nav-glyph">←</span>返回研究</button><button class="nav-item active" data-view="snapshots"><span class="nav-glyph">◇</span>研究快照</button><button class="nav-item" data-view="exports"><span class="nav-glyph">↓</span>配置导出</button><span class="nav-label">科研工作台</span><button class="nav-item" data-view="library"><span class="nav-glyph">□</span>研究库</button><div class="side-nav-footer"><p>快照不可变<br>测试环境 · 设计演示</p></div></aside><div class="app-main"><header class="app-topbar"><button class="icon-button mobile-menu" data-menu="side-nav-snapshots" aria-label="打开导航">☰</button><h1>研究快照</h1><div class="top-actions"><button class="button" data-view="workspace">返回研究</button><button class="button primary" id="create-snapshot">创建当前快照</button></div></header><main class="page"><header class="page-head"><div><span class="eyebrow">R-026 · 复现记录</span><h2 id="snapshots-title">冻结一个可以复查的时刻</h2></div><p>快照固定研究定义、图表状态、口径、数据与模型版本。创建后不可被普通编辑覆盖，但可以从它创建研究副本。</p></header><div class="inline-notice">当前正式数据版本与模型版本尚未核验，因此本页只演示快照的结构和操作边界，不代表已经具备真实复现能力。</div><div id="snapshot-list"><article class="snapshot-row"><div><h3>平台构成与质量层核查</h3><p>S-012 · 来源研究 R-024</p></div><div class="snapshot-cell"><span>冻结时间</span><strong>2026-08-07 15:42</strong></div><div class="snapshot-cell"><span>版本</span><strong>数据 / 模型待核验</strong></div><button class="button" data-demo="已从 S-012 创建研究副本（设计演示）">创建副本</button></article><article class="snapshot-row"><div><h3>2025 年度地区月度分布</h3><p>S-011 · 来源研究 R-026</p></div><div class="snapshot-cell"><span>冻结时间</span><strong>2026-08-05 10:18</strong></div><div class="snapshot-cell"><span>质量层</span><strong>已验证 + 高置信度</strong></div><button class="button" data-view="exports">配置导出</button></article></div></main></div></div>
+  </section>
+
+  <section class="view app-view" id="exports" aria-labelledby="exports-title">
+    <div class="app-shell"><aside class="side-nav" id="side-nav-exports" aria-label="科研工作台导航"><a class="brand" href="#" data-view="landing"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>Employ26</strong></a><span class="nav-label">科研工作台</span><button class="nav-item" data-view="home"><span class="nav-glyph">⌂</span>研究首页</button><button class="nav-item" data-view="library"><span class="nav-glyph">□</span>研究库</button><button class="nav-item" data-view="catalog"><span class="nav-glyph">≡</span>数据目录</button><button class="nav-item active" data-view="exports"><span class="nav-glyph">↓</span>导出中心</button><button class="nav-item" data-view="methods"><span class="nav-glyph">?</span>方法与质量</button><span class="nav-label">当前研究</span><button class="nav-item" data-view="snapshots"><span class="nav-glyph">◇</span>研究快照</button><div class="side-nav-footer"><button class="nav-item" data-view="landing"><span class="nav-glyph">←</span>返回入口页</button><p>测试环境<br>身份认证未启用</p></div></aside><div class="app-main"><header class="app-topbar"><button class="icon-button mobile-menu" data-menu="side-nav-exports" aria-label="打开导航">☰</button><h1>导出中心</h1><div class="top-actions"><button class="button" data-view="snapshots">研究快照</button></div></header><main class="page"><header class="page-head"><div><span class="eyebrow">可配置科研导出器</span><h2 id="exports-title">先检查范围，再生成文件</h2></div><p>导出继承当前研究，可以缩小范围；扩大或实质改变范围时，应创建研究副本或新快照。格式支持仍待正式工程核查。</p></header>
+        <div class="section-tabs" aria-label="导出中心视图"><button class="active" data-export-tab="configure" aria-pressed="true">配置新导出</button><button data-export-tab="tasks" aria-pressed="false">任务记录 <span id="task-count">2</span></button></div>
+        <section id="export-configure" class="export-config"><div><div class="config-group"><h3>1. 选择内容</h3><div class="check-grid"><label class="check-option"><input type="checkbox" data-export-choice checked>研究摘要</label><label class="check-option"><input type="checkbox" data-export-choice checked>当前图表</label><label class="check-option"><input type="checkbox" data-export-choice checked>同源数据表</label><label class="check-option"><input type="checkbox" data-export-choice>人工研判</label><label class="check-option"><input type="checkbox" data-export-choice checked>方法与质量说明</label><label class="check-option"><input type="checkbox" data-export-choice>脱敏样本</label></div></div><div class="config-group"><h3>2. 选择质量层</h3><div class="check-grid"><label class="check-option"><input type="checkbox" data-export-choice checked>已验证</label><label class="check-option"><input type="checkbox" data-export-choice checked>高置信度</label><label class="check-option"><input type="checkbox" data-export-choice>探索性</label><label class="check-option"><input type="checkbox" data-export-choice>未匹配 / 未处理</label></div></div><div class="config-group"><h3>3. 选择格式</h3><div class="segmented" id="format-control"><button class="active" data-format="PDF" aria-pressed="true">PDF</button><button data-format="Markdown" aria-pressed="false">Markdown</button><button data-format="CSV" aria-pressed="false">CSV · 待核验</button></div></div><div class="inline-notice">当前配置没有扩大研究范围。探索性结果未启用；未匹配与未处理仍会进入质量说明。</div></div><aside class="export-preview"><span class="eyebrow">导出预览</span><h3>地区月度分布研究包</h3><dl class="detail-list"><div><dt>来源</dt><dd>研究 R-026 · 当前草稿</dd></div><div><dt>范围</dt><dd>广东 21 市 · 2025 年度</dd></div><div><dt>内容</dt><dd><span id="export-choice-count">4</span> 项已选择</dd></div><div><dt>格式</dt><dd id="export-format">PDF</dd></div><div><dt>估算</dt><dd>约 18 页 · 2.4 MB<br>正式值待生成前计算</dd></div><div><dt>版本</dt><dd>数据与模型版本待核验</dd></div></dl><button class="button primary" id="start-export">创建导出任务</button></aside></section>
+        <section id="export-tasks" hidden><article class="export-row"><div><h3>R-024 · 平台构成与质量层</h3><p>EX-028 · PDF 研究包</p></div><div class="export-cell"><span>状态</span><strong>生成中 · 64%</strong><div class="progress-track"><i></i></div></div><div class="export-cell"><span>来源</span><strong>快照 S-012</strong></div><button class="button" data-demo="导出任务已取消（设计演示）">取消</button></article><article class="export-row"><div><h3>R-019 · 职业与技能结构</h3><p>EX-027 · Markdown</p></div><div class="export-cell"><span>状态</span><strong>已完成</strong></div><div class="export-cell"><span>生成时间</span><strong>2026-08-07 09:20</strong></div><button class="button" data-demo="正式下载授权尚未接入">下载</button></article><article class="export-row" id="new-export-task" hidden><div><h3>R-026 · 地区月度分布</h3><p>EX-029 · <span id="new-task-format">PDF</span></p></div><div class="export-cell"><span>状态</span><strong>等待生成</strong></div><div class="export-cell"><span>来源</span><strong>当前研究草稿</strong></div><button class="button" data-demo="导出配置已保留，可返回修改">查看配置</button></article></section>
+      </main></div></div>
+  </section>
+
+  <section class="view app-view" id="create" aria-labelledby="create-title">
+    <main class="creation-shell">
+      <header class="creation-top">
+        <button class="icon-button" data-view="home" aria-label="取消并返回研究首页">←</button>
+        <a class="brand" href="#" data-view="landing"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>Employ26</strong></a>
+        <span class="creation-save">尚未创建研究 · 输入会保留在当前流程</span>
+      </header>
+      <div class="stepper" aria-label="新建研究步骤"><div class="step-marker active" data-step-marker="1">01　选择起点</div><div class="step-marker" data-step-marker="2">02　定义问题</div><div class="step-marker" data-step-marker="3">03　确认创建</div></div>
+
+      <section class="creation-step active" data-create-step="1">
+        <div class="creation-intro"><span class="eyebrow">新建研究</span><h1 id="create-title">从一个可编辑的起点开始</h1><p>模板只提供变量组合，不会预设结论。进入工作区后，所有范围、指标和质量层仍可调整。</p></div>
+        <div class="template-grid">
+          <button class="template-option" data-template="blank" aria-pressed="false"><b>BLANK</b><h2>空白研究</h2><p>只填写研究问题与最小范围，从零构建变量关系。</p></button>
+          <button class="template-option" data-template="time-region" aria-pressed="false"><b>TEMPLATE 01</b><h2>时间与地区变化</h2><p>预置月份观察、地级市分组与原始记录数，不预设具体城市。</p></button>
+          <button class="template-option" data-template="structure" aria-pressed="false"><b>TEMPLATE 02</b><h2>职业与技能结构</h2><p>预置职业观察与技能分组，并持续显示 NLP 质量限制。</p></button>
+        </div>
+        <div class="creation-actions"><span class="creation-save" id="template-hint">请选择一个起点</span><button class="button primary" data-create-next="2" disabled>继续定义研究　→</button></div>
+      </section>
+
+      <section class="creation-step" data-create-step="2">
+        <div class="creation-intro"><span class="eyebrow">最小研究定义</span><h1>先说清楚要研究什么</h1><p>这里只收集进入工作区所需的最少信息。更多比较、筛选和质量设置在工作区中完成。</p></div>
+        <form id="create-form" novalidate>
+          <div class="form-grid">
+            <div class="form-group full"><label for="research-question">研究问题</label><textarea id="research-question" aria-describedby="question-help question-error" placeholder="例如：不同月份中，广东各地级市的招聘信息记录如何分布？"></textarea><small id="question-help">使用可由当前招聘信息记录回答的问题，避免预设原因或政策结论。</small><div class="form-error" id="question-error" role="alert"></div></div>
+            <div class="form-group full"><label for="research-title">研究名称</label><input id="research-title" type="text" placeholder="例如：广东招聘信息月度地区分布核查"><small>用于研究库识别，可以稍后修改。</small><div class="form-error" id="title-error" role="alert"></div></div>
+            <div class="form-group"><label for="research-geo">地理范围</label><select id="research-geo"><option>广东省 · 21 个地级市</option><option>广东省全省汇总</option><option>选择部分地级市</option></select></div>
+            <div class="form-group"><label for="research-time">时间范围</label><select id="research-time"><option>最近完整自然月（待核验）</option><option selected>2025 年度</option><option>自定义时间区间</option></select></div>
+            <div class="form-group"><label for="research-platform">平台范围</label><select id="research-platform"><option>全部平台</option><option>选择平台组合</option><option>单一平台</option></select></div>
+            <div class="form-group"><label for="research-quality">默认质量层</label><select id="research-quality"><option>已验证 + 高置信度</option><option>仅已验证</option><option>包含探索性结果</option></select><small>探索性结果必须主动启用，并持续显示降级状态。</small></div>
+          </div>
+        </form>
+        <div class="creation-actions"><button class="button" data-create-back="1">←　返回选择起点</button><span class="creation-save">研究尚未创建</span><button class="button primary" data-create-next="3">检查研究定义　→</button></div>
+      </section>
+
+      <section class="creation-step" data-create-step="3">
+        <div class="creation-intro"><span class="eyebrow">创建前确认</span><h1>研究定义清楚，再进入画布</h1><p>创建后会形成一个持续自动保存的研究草稿。这里不会生成快照，也不会执行正式数据查询。</p></div>
+        <div class="review-sheet">
+          <div class="review-question"><span class="eyebrow">研究问题</span><h2 id="review-question">尚未填写</h2><div class="scope-line"><span id="review-template">空白研究</span><span id="review-geo">广东省 · 21 个地级市</span><span id="review-time">2025 年度</span></div></div>
+          <div class="review-details"><div><span>研究名称</span><strong id="review-title">尚未填写</strong></div><div><span>平台</span><strong id="review-platform">全部平台</strong></div><div><span>质量层</span><strong id="review-quality">已验证 + 高置信度</strong></div><div><span>保存状态</span><strong>创建后自动保存</strong></div><div><span>版本</span><strong>正式工程待核验</strong></div></div>
+        </div>
+        <div class="callout">系统只创建研究定义。正式查询前仍需验证时间完整性、变量兼容性和数据版本。</div>
+        <div class="creation-actions"><button class="button" data-create-back="2">←　返回修改</button><span class="creation-save">不会创建自动结论</span><button class="button primary" id="create-research">创建研究并进入工作区　→</button></div>
+      </section>
+    </main>
+  </section>
+
+  <section class="view workspace-view" id="workspace" aria-labelledby="workspace-title">
+    <header class="workspace-top">
+      <button class="icon-button" data-view="home" aria-label="返回研究首页">←</button>
+      <a class="brand" href="#" data-view="landing"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>Employ26</strong></a>
+      <span class="crumb">研究库 / R-026</span>
+      <div class="workspace-title"><strong>广东招聘信息月度地区分布核查</strong><span>● 草稿已保存</span></div>
+      <button class="icon-button help" aria-label="打开帮助" data-demo="页面帮助模式将在状态设计阶段展开">?</button>
+      <button class="button" data-view="snapshots">创建快照</button>
+      <button class="button primary" data-view="exports">配置导出</button>
+    </header>
+
+    <main class="workspace-focus">
+      <section class="research-question">
+        <div>
+          <span class="eyebrow">当前研究问题</span>
+          <h1 id="workspace-title">不同月份中，广东各地级市的招聘信息记录如何分布？</h1>
+          <div class="scope-line"><span>广东省 21 市</span><span>2025 年度</span><span>全部平台</span><span>已验证 + 高置信度</span></div>
+        </div>
+        <div class="research-tools">
+          <button class="button" data-drawer="left">调整研究</button>
+          <button class="button" data-drawer="right">证据与研判</button>
+        </div>
+      </section>
+
+      <section class="analysis-plane" aria-labelledby="chart-title">
+        <header class="analysis-head">
+          <div><span class="eyebrow">观察：月份　·　分组：地级市</span><h2 id="chart-title">招聘信息记录的月度分布</h2><p>演示数据用于验证界面；正式数值、完整月与跨期可比性待核验。</p></div>
+          <span class="quality-badge">● 已验证 + 高置信度</span>
+        </header>
+        <div class="chart-meta"><span>指标：原始招聘信息记录数</span><span>单位：记录</span><span>分母：当前筛选记录</span><span>平台：全部平台</span><span>可比性：待核验</span></div>
+        <div class="chart" role="img" aria-label="演示折线图，展示广州与深圳的月度招聘信息记录变化，不代表真实数据">
+          <svg viewBox="0 0 800 270" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points="0,180 72,164 145,183 218,136 291,151 364,112 436,124 509,86 582,104 655,68 727,83 800,50"></polyline>
+            <polyline class="secondary" points="0,230 72,218 145,226 218,201 291,212 364,186 436,194 509,166 582,174 655,148 727,157 800,133"></polyline>
+          </svg>
+          <div class="axis"><span>1月</span><span>2月</span><span>3月</span><span>4月</span><span>5月</span><span>6月</span><span>7月</span><span>8月</span><span>9月</span><span>10月</span><span>11月</span><span>12月</span></div>
+        </div>
+        <div class="legend"><span><i></i>广州市</span><span><i class="secondary"></i>深圳市</span><span>＋ 19 个城市</span></div>
+        <div class="evidence-strip"><div><span>样本量</span><strong>演示值</strong></div><div><span>未匹配</span><strong>待核验</strong></div><div><span>数据版本</span><strong>待核验</strong></div><div><span>跨期可比性</span><strong>尚未确认</strong></div></div>
+      </section>
+      <div class="below-plane"><span>查询期间保留当前结果 · 系统不会自动生成科研结论</span><button class="button" data-demo="同数据表格将在图表状态阶段展开">打开同数据表格</button></div>
+    </main>
+
+    <aside class="drawer left" aria-label="调整研究" aria-hidden="true">
+      <header class="drawer-head"><strong>调整研究</strong><button class="icon-button close-drawer" aria-label="关闭调整研究">×</button></header>
+      <div class="drawer-body">
+        <span class="eyebrow">当前研究定义</span><h2>数据与变量</h2>
+        <div class="selected-variables" aria-label="已选择变量"><span class="selected-variable"><b>指标</b>原始记录数</span><span class="selected-variable"><b>观察</b>月份</span><span class="selected-variable"><b>分组</b>地级市</span></div>
+        <div class="field"><span>地区</span><strong>广东省 · 21 个地级市</strong><button class="button quiet" data-pending-change="地区：仅广州、深圳、佛山" style="margin-top:8px">改为 3 个城市</button></div>
+        <div class="field"><span>时间</span><strong>2025 年 1–12 月</strong><button class="button quiet" data-pending-change="时间：2025 年第 2–4 季度" style="margin-top:8px">排除第 1 季度</button></div>
+        <div class="field"><span>平台</span><strong>全部平台</strong><button class="button quiet" data-pending-change="平台：前程无忧 + 智联招聘" style="margin-top:8px">选择平台组合</button></div>
+
+        <div class="variable-tabs" aria-label="变量类型"><button class="active" aria-pressed="true">变量</button><button aria-pressed="false">筛选</button><button aria-pressed="false">质量层</button></div>
+        <label class="sr-only" for="variable-search">搜索变量</label><input class="variable-search" id="variable-search" type="search" placeholder="搜索地区、职业、技能、平台……">
+        <div class="variable-list" aria-label="可用变量">
+          <button class="variable-item" data-pending-change="比较：招聘平台"><span><strong>招聘平台</strong><span>原始字段 · 可用于分组、比较或限制</span></span><em>添加比较</em></button>
+          <button class="variable-item" data-pending-change="分组：职业中类"><span><strong>职业中类</strong><span>NLP 派生字段 · 需要模型版本与质量层</span></span><em>添加分组</em></button>
+          <button class="variable-item" data-pending-change="分组：技能类别"><span><strong>技能类别</strong><span>NLP 派生字段 · 当前覆盖率与精确率未达历史目标</span></span><em>添加分组</em></button>
+          <button class="variable-item" data-pending-change="筛选：行业门类"><span><strong>行业门类</strong><span>归一化字段 · 可作为筛选或分组</span></span><em>添加筛选</em></button>
+          <button class="variable-item" data-pending-change="比较：2024 年同期"><span><strong>同比时期</strong><span>比较角色 · 应先核验两期完整性与平台集合</span></span><em>添加比较</em></button>
+        </div>
+        <button class="variable-item" data-pending-change="质量层：包含探索性结果"><span><strong>纳入探索性质量层</strong><span>会降低结果质量状态，并持续显示限制</span></span><em>主动启用</em></button>
+        <div class="callout">以上变化会改变查询范围、分母或统计口径，因此进入待应用状态。当前图表继续显示旧结果，直到您确认应用。</div>
+      </div>
+    </aside>
+
+    <aside class="drawer right" aria-label="证据与研判" aria-hidden="true">
+      <header class="drawer-head"><strong>证据与研判</strong><button class="icon-button close-drawer" aria-label="关闭证据与研判">×</button></header>
+      <div class="drawer-body"><span class="eyebrow">当前结果对象</span><h2>2025 年度 · 广东 21 市</h2><div class="field"><span>指标</span><strong>原始招聘信息记录数</strong></div><div class="field"><span>分母</span><strong>当前筛选内全部记录</strong></div><div class="field"><span>模型 / 数据版本</span><strong>待正式工程核验</strong></div><div class="callout"><strong>跨期可比性待核验</strong><br>平台集合、采集完整性、处理规则与模型版本尚未通过正式工程确认。</div><div class="field"><span>人工研判</span><strong>由项目核心负责人撰写，系统不自动生成结论。</strong><textarea class="judgement" aria-label="人工研判" placeholder="在核查事实与证据后记录人工研判……"></textarea></div></div>
+    </aside>
+    <section class="pending-bar" id="pending-bar" aria-label="待应用变化" aria-live="polite">
+      <div class="pending-copy"><strong><span id="pending-count">0</span> 项待应用变化</strong><span>当前结果仍使用旧研究定义</span></div>
+      <div class="pending-changes" id="pending-changes"></div>
+      <div class="pending-actions"><button class="button" id="discard-changes">全部放弃</button><button class="button primary" id="apply-changes">应用并更新</button></div>
+    </section>
+  </section>
+
+  <div class="overlay"></div>
+  <div class="toast" role="status" aria-live="polite"></div>
+  <script>
+    const views = [...document.querySelectorAll('.view')];
+    const toast = document.querySelector('.toast');
+    const overlay = document.querySelector('.overlay');
+    let toastTimer;
+    let drawerTrigger;
+    let currentLibraryFilter = 'all';
+    let selectedTemplate = '';
+    let pendingChanges = [];
+
+    function showToast(message) {
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.add('show');
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    function closePanels(returnFocus = true) {
+      document.querySelectorAll('.drawer').forEach(drawer => {
+        drawer.classList.remove('open');
+        drawer.setAttribute('aria-hidden', 'true');
+      });
+      overlay.classList.remove('show');
+      document.querySelectorAll('.side-nav').forEach(nav => nav.classList.remove('open'));
+      if (returnFocus && drawerTrigger) drawerTrigger.focus();
+    }
+
+    function showView(id) {
+      closePanels(false);
+      views.forEach(view => view.classList.toggle('active', view.id === id));
+      const previousScrollBehavior = document.documentElement.style.scrollBehavior;
+      document.documentElement.style.scrollBehavior = 'auto';
+      window.scrollTo(0, 0);
+      requestAnimationFrame(() => { document.documentElement.style.scrollBehavior = previousScrollBehavior; });
+      const target = document.getElementById(id);
+      const heading = target?.querySelector('h1, h2');
+      if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({preventScroll: true}); }
+    }
+
+    document.querySelectorAll('[data-view]').forEach(button => {
+      button.addEventListener('click', event => {
+        event.preventDefault();
+        showView(button.dataset.view);
+      });
+      if (button.getAttribute('tabindex') === '0') button.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showView(button.dataset.view); } });
+    });
+
+    document.querySelectorAll('[data-scroll]').forEach(button => button.addEventListener('click', () => document.getElementById(button.dataset.scroll).scrollIntoView()));
+    document.querySelectorAll('[data-demo]').forEach(button => button.addEventListener('click', () => showToast(button.dataset.demo)));
+    document.querySelectorAll('[data-menu]').forEach(button => button.addEventListener('click', () => {
+      const nav = button.dataset.menu ? document.getElementById(button.dataset.menu) : button.closest('.app-shell').querySelector('.side-nav');
+      nav.classList.add('open');
+      overlay.classList.add('show');
+    }));
+    document.querySelectorAll('[data-drawer]').forEach(button => button.addEventListener('click', () => {
+      closePanels(false);
+      drawerTrigger = button;
+      const drawer = document.querySelector(`.drawer.${button.dataset.drawer}`);
+      drawer.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
+      overlay.classList.add('show');
+      drawer.querySelector('.close-drawer').focus();
+    }));
+    document.querySelectorAll('.close-drawer').forEach(button => button.addEventListener('click', () => closePanels()));
+    overlay.addEventListener('click', () => closePanels());
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closePanels(); });
+
+    // Research library
+    const researchRows = [...document.querySelectorAll('.research-row')];
+    const librarySearch = document.getElementById('library-search');
+    const emptyFilter = document.getElementById('empty-filter');
+    function filterLibrary() {
+      const query = librarySearch.value.trim().toLowerCase();
+      let visibleCount = 0;
+      researchRows.forEach(row => {
+        const statusMatch = currentLibraryFilter === 'all' || row.dataset.status === currentLibraryFilter;
+        const searchMatch = !query || row.dataset.search.toLowerCase().includes(query);
+        row.hidden = !(statusMatch && searchMatch);
+        if (!row.hidden) visibleCount += 1;
+      });
+      emptyFilter.classList.toggle('show', visibleCount === 0);
+    }
+    document.querySelectorAll('[data-library-filter]').forEach(button => button.addEventListener('click', () => {
+      currentLibraryFilter = button.dataset.libraryFilter;
+      document.querySelectorAll('[data-library-filter]').forEach(item => { const active = item === button; item.classList.toggle('active', active); item.setAttribute('aria-pressed', String(active)); });
+      filterLibrary();
+    }));
+    librarySearch.addEventListener('input', filterLibrary);
+
+    const researchChecks = [...document.querySelectorAll('.research-check')];
+    const bulkBar = document.getElementById('bulk-bar');
+    function updateBulkBar() {
+      const count = researchChecks.filter(check => check.checked).length;
+      document.getElementById('selected-count').textContent = count;
+      bulkBar.classList.toggle('show', count > 0);
+    }
+    researchChecks.forEach(check => check.addEventListener('change', updateBulkBar));
+    document.querySelectorAll('[data-bulk]').forEach(button => button.addEventListener('click', () => {
+      const selected = researchChecks.filter(check => check.checked);
+      if (button.dataset.bulk === 'clear') { selected.forEach(check => { check.checked = false; }); updateBulkBar(); return; }
+      if (button.dataset.bulk === 'archive') selected.forEach(check => { check.closest('.research-row').dataset.status = 'archived'; check.checked = false; });
+      showToast(button.dataset.bulk === 'archive' ? `已将 ${selected.length} 项研究移入归档（设计演示）` : `已创建 ${selected.length} 个研究副本（设计演示）`);
+      updateBulkBar();
+      filterLibrary();
+    }));
+    document.querySelectorAll('[data-row-menu]').forEach(button => button.addEventListener('click', () => showToast('可用操作：继续、复制、归档、从快照创建副本')));
+
+    // New research flow
+    const templateDefaults = {
+      blank: {label:'空白研究', question:'', title:''},
+      'time-region': {label:'时间与地区变化', question:'不同月份中，广东各地级市的招聘信息记录如何分布？', title:'广东招聘信息月度地区分布核查'},
+      structure: {label:'职业与技能结构', question:'广东招聘信息记录中的职业与技能结构呈现怎样的分布？', title:'职业与技能结构观察'}
+    };
+    const questionInput = document.getElementById('research-question');
+    const titleInput = document.getElementById('research-title');
+    function goToCreateStep(step) {
+      document.querySelectorAll('[data-create-step]').forEach(section => section.classList.toggle('active', section.dataset.createStep === String(step)));
+      document.querySelectorAll('[data-step-marker]').forEach(marker => { const markerStep = Number(marker.dataset.stepMarker); marker.classList.toggle('active', markerStep === step); marker.classList.toggle('complete', markerStep < step); });
+      const heading = document.querySelector(`[data-create-step="${step}"] h1`);
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({preventScroll:true});
+    }
+    document.querySelectorAll('[data-template]').forEach(button => button.addEventListener('click', () => {
+      selectedTemplate = button.dataset.template;
+      document.querySelectorAll('[data-template]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+      document.querySelector('[data-create-next="2"]').disabled = false;
+      document.getElementById('template-hint').textContent = `已选择：${templateDefaults[selectedTemplate].label}`;
+      if (!questionInput.value) questionInput.value = templateDefaults[selectedTemplate].question;
+      if (!titleInput.value) titleInput.value = templateDefaults[selectedTemplate].title;
+    }));
+
+    function validateField(input, errorId, message) {
+      const valid = input.value.trim().length >= 6;
+      input.setAttribute('aria-invalid', String(!valid));
+      document.getElementById(errorId).textContent = valid ? '' : message;
+      return valid;
+    }
+    questionInput.addEventListener('blur', () => validateField(questionInput, 'question-error', '请用至少 6 个字说明研究问题。'));
+    titleInput.addEventListener('blur', () => validateField(titleInput, 'title-error', '请填写便于在研究库识别的名称。'));
+    document.querySelectorAll('[data-create-next]').forEach(button => button.addEventListener('click', () => {
+      const next = Number(button.dataset.createNext);
+      if (next === 3) {
+        const questionValid = validateField(questionInput, 'question-error', '请用至少 6 个字说明研究问题。');
+        const titleValid = validateField(titleInput, 'title-error', '请填写便于在研究库识别的名称。');
+        if (!questionValid || !titleValid) { document.querySelector('[aria-invalid="true"]').focus(); return; }
+        document.getElementById('review-question').textContent = questionInput.value.trim();
+        document.getElementById('review-title').textContent = titleInput.value.trim();
+        document.getElementById('review-template').textContent = templateDefaults[selectedTemplate].label;
+        document.getElementById('review-geo').textContent = document.getElementById('research-geo').value;
+        document.getElementById('review-time').textContent = document.getElementById('research-time').value;
+        document.getElementById('review-platform').textContent = document.getElementById('research-platform').value;
+        document.getElementById('review-quality').textContent = document.getElementById('research-quality').value;
+      }
+      goToCreateStep(next);
+    }));
+    document.querySelectorAll('[data-create-back]').forEach(button => button.addEventListener('click', () => goToCreateStep(Number(button.dataset.createBack))));
+    document.getElementById('create-research').addEventListener('click', () => {
+      document.querySelector('.workspace-title strong').textContent = titleInput.value.trim();
+      document.getElementById('workspace-title').textContent = questionInput.value.trim();
+      showView('workspace');
+      showToast('研究草稿已创建并开启自动保存（设计演示）');
+    });
+
+    // Variables and pending changes
+    const pendingBar = document.getElementById('pending-bar');
+    const pendingList = document.getElementById('pending-changes');
+    function renderPendingChanges() {
+      document.getElementById('pending-count').textContent = pendingChanges.length;
+      pendingBar.classList.toggle('show', pendingChanges.length > 0);
+      pendingList.replaceChildren(...pendingChanges.map((label, index) => {
+        const chip = document.createElement('span');
+        chip.className = 'change-chip';
+        chip.append(label);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.setAttribute('aria-label', `撤销变化：${label}`);
+        remove.textContent = '×';
+        remove.addEventListener('click', () => { pendingChanges.splice(index, 1); renderPendingChanges(); });
+        chip.append(remove);
+        return chip;
+      }));
+    }
+    document.querySelectorAll('[data-pending-change]').forEach(button => button.addEventListener('click', () => {
+      const label = button.dataset.pendingChange;
+      if (!pendingChanges.includes(label)) pendingChanges.push(label);
+      renderPendingChanges();
+      showToast(`已加入待应用：${label}`);
+    }));
+    document.getElementById('discard-changes').addEventListener('click', () => { pendingChanges = []; renderPendingChanges(); showToast('已放弃全部待应用变化，当前结果未改变'); });
+    document.getElementById('apply-changes').addEventListener('click', () => {
+      if (!pendingChanges.length) return;
+      closePanels(false);
+      const applied = [...pendingChanges];
+      const plane = document.querySelector('.analysis-plane');
+      const applyButton = document.getElementById('apply-changes');
+      plane.classList.add('updating');
+      applyButton.disabled = true;
+      applyButton.textContent = '更新中…';
+      setTimeout(() => {
+        plane.classList.remove('updating');
+        if (applied.some(change => change.includes('探索性'))) { document.querySelector('.quality-badge').textContent = '△ 包含探索性结果'; document.querySelector('.quality-badge').style.background = 'var(--clay)'; }
+        pendingChanges = [];
+        renderPendingChanges();
+        applyButton.disabled = false;
+        applyButton.textContent = '应用并更新';
+        showToast('新研究定义已应用；旧结果已原位更新（设计演示）');
+      }, 1100);
+    });
+    document.getElementById('variable-search').addEventListener('input', event => {
+      const query = event.target.value.trim().toLowerCase();
+      document.querySelectorAll('.variable-list .variable-item').forEach(item => { item.hidden = query && !item.textContent.toLowerCase().includes(query); });
+    });
+
+    // Data catalog
+    const catalogDetails = {
+      record: ['招聘信息记录', '从招聘平台采集并进入研究底座的一条信息记录。', '指标、样本、证据回溯', '原始招聘信息记录数', '不等于真实岗位空缺、招聘人数或就业人数。', '正式数据库与去重规则待核验'],
+      city: ['地级市', '归一到广东省 21 个地级市的地理字段。', '分组、筛选、地图城市列表', '记录所属地级市', '正式行政边界来源、许可与坐标映射尚未核验。', '地理归一规则待核验'],
+      platform: ['招聘平台', '记录的采集平台来源。', '分组、筛选、构成与跨期比较', '前程无忧、猎聘、智联招聘', '跨期比较前需核验平台集合和采集范围一致。', '平台字段与采集批次待核验'],
+      occupation: ['职业分类', '由 NLP 或归一化规则产生的职业类别。', '分组、筛选、结构比较', '职业大类 / 中类 / 小类', '必须同时显示模型、版本、阈值和质量层。', '模型版本与映射字典待核验'],
+      skill: ['技能类别', '从招聘信息文本中抽取并归类的技能。', '分组、筛选、结构比较', '技能类别与技能词', '资料记录覆盖率 79%、精确率 72%，均未达到历史目标。', '抽取模型、阈值与词典待核验'],
+      quality: ['NLP 质量层', '用于说明派生结果可靠程度的四级状态。', '筛选、分母说明、质量证据', '已验证 / 高置信度 / 探索性 / 未处理', '探索性需主动启用；未匹配和未处理不得静默消失。', '分层阈值与人工验证流程待核验']
+    };
+    const catalogRows = [...document.querySelectorAll('.catalog-row')];
+    let currentCatalogFilter = 'all';
+    function renderCatalog() {
+      const query = document.getElementById('catalog-search').value.trim().toLowerCase();
+      catalogRows.forEach(row => { row.hidden = !((currentCatalogFilter === 'all' || row.dataset.kind === currentCatalogFilter) && (!query || row.textContent.toLowerCase().includes(query))); });
+    }
+    document.getElementById('catalog-search').addEventListener('input', renderCatalog);
+    document.querySelectorAll('[data-catalog-filter]').forEach(button => button.addEventListener('click', () => {
+      currentCatalogFilter = button.dataset.catalogFilter;
+      document.querySelectorAll('[data-catalog-filter]').forEach(item => { const active = item === button; item.classList.toggle('active', active); item.setAttribute('aria-pressed', String(active)); });
+      renderCatalog();
+    }));
+    catalogRows.forEach(row => row.addEventListener('click', () => {
+      catalogRows.forEach(item => item.classList.toggle('active', item === row));
+      const detail = catalogDetails[row.dataset.catalogKey];
+      ['catalog-detail-title', 'catalog-definition', 'catalog-role', 'catalog-unit', 'catalog-warning', 'catalog-version'].forEach((id, index) => { document.getElementById(id).textContent = detail[index]; });
+    }));
+
+    // Snapshots and export tasks
+    document.getElementById('create-snapshot').addEventListener('click', event => {
+      const snapshotButton = event.currentTarget;
+      const snapshotList = document.getElementById('snapshot-list');
+      snapshotButton.disabled = true;
+      snapshotButton.textContent = '正在冻结…';
+      setTimeout(() => {
+        if (!snapshotButton.isConnected || !snapshotList?.isConnected) return;
+        const article = document.createElement('article');
+        article.className = 'snapshot-row';
+        article.innerHTML = '<div><h3>广东招聘信息月度地区分布核查</h3><p>S-013 · 来源研究 R-026</p></div><div class="snapshot-cell"><span>冻结时间</span><strong>刚刚创建</strong></div><div class="snapshot-cell"><span>版本</span><strong>数据 / 模型待核验</strong></div><button class="button" data-view="exports">配置导出</button>';
+        article.querySelector('[data-view]').addEventListener('click', () => showView('exports'));
+        snapshotList.prepend(article);
+        snapshotButton.textContent = '快照已创建';
+        showToast('不可变快照 S-013 已创建（设计演示）');
+      }, 700);
+    });
+    function showExportTab(tab) {
+      document.getElementById('export-configure').hidden = tab !== 'configure';
+      document.getElementById('export-tasks').hidden = tab !== 'tasks';
+      document.querySelectorAll('[data-export-tab]').forEach(button => { const active = button.dataset.exportTab === tab; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); });
+    }
+    document.querySelectorAll('[data-export-tab]').forEach(button => button.addEventListener('click', () => showExportTab(button.dataset.exportTab)));
+    const exportChoices = [...document.querySelectorAll('[data-export-choice]')];
+    function updateExportCount() { document.getElementById('export-choice-count').textContent = exportChoices.filter(input => input.checked).length; }
+    exportChoices.forEach(input => input.addEventListener('change', updateExportCount));
+    document.querySelectorAll('[data-format]').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('[data-format]').forEach(item => { const active = item === button; item.classList.toggle('active', active); item.setAttribute('aria-pressed', String(active)); });
+      document.getElementById('export-format').textContent = button.dataset.format;
+    }));
+    document.getElementById('start-export').addEventListener('click', () => {
+      const selectedCount = exportChoices.filter(input => input.checked).length;
+      if (!selectedCount) { showToast('请至少选择一项导出内容'); return; }
+      const format = document.getElementById('export-format').textContent;
+      document.getElementById('new-task-format').textContent = format;
+      document.getElementById('new-export-task').hidden = false;
+      document.getElementById('task-count').textContent = '3';
+      showExportTab('tasks');
+      showToast('导出任务 EX-029 已进入等待队列（设计演示）');
+    });
+  </script>
+</body>
+</html>

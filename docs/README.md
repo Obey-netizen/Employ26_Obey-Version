@@ -7,6 +7,15 @@
 - `CHANGELOG.md`：按日期记录实际完成的设计与代码变更。
 - `decisions/`：架构与产品决策记录（ADR），说明为什么这样设计。
 - `verification/`：每个阶段的构建、测试和人工验收记录。
+- `v0.3/`：已冻结的科研工作台产品、UX、UI、数据方法、实施和测试方案。
+- `../design-reference/humanist-research-studio/`：2026-08-10 高保真交互原型，只作为正式实现的设计参考。
+
+## v0.3 审查入口
+
+1. [`v0.3/README.md`](./v0.3/README.md)
+2. [`v0.3/00-项目治理/2026-08-08_Employ26项目目标与范围_v0.3.md`](./v0.3/00-项目治理/2026-08-08_Employ26项目目标与范围_v0.3.md)
+3. [`v0.3/04-开发记录/2026-08-08_研究工作台实施计划_v0.3.md`](./v0.3/04-开发记录/2026-08-08_研究工作台实施计划_v0.3.md)
+4. [`verification/2026-08-10_FORMAL-BASELINE-AUDIT.md`](./verification/2026-08-10_FORMAL-BASELINE-AUDIT.md)
 
 ## 追溯规则
 
