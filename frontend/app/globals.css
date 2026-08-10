@@ -1835,8 +1835,9 @@ button {
 }
 
 .inspector-tabs button {
-  min-width: max(44px, max-content);
+  min-width: 44px;
   min-height: 44px;
+  flex: 0 0 auto;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
