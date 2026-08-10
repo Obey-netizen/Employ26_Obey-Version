@@ -32,10 +32,13 @@ export function DataObservatory() {
   const metrics = useSWR<Metrics>("/api/overview/metrics", fetcher);
   const distributions = useSWR<DistributionsResponse>("/api/overview/distributions", fetcher);
   const options = useSWR<FilterOptionsResponse>("/api/jobs/filter-options", fetcher);
-  const loading = !metrics.data || !distributions.data || !options.data;
+  const metricsData = metrics.data;
+  const distributionsData = distributions.data;
+  const optionsData = options.data;
+  const loading = !metricsData || !distributionsData || !optionsData;
   const error = metrics.error || distributions.error || options.error;
-  const cityRows = distributions.data?.city_top15 ?? [];
-  const total = metrics.data?.total_jobs ?? 0;
+  const cityRows = distributionsData?.city_top15 ?? [];
+  const total = metricsData?.total_jobs ?? 0;
 
   return (
     <div className="product-page page-frame data-observatory">
@@ -49,10 +52,10 @@ export function DataObservatory() {
       ) : loading ? <DataLoading /> : (
         <>
           <section className="data-fact-strip" aria-label="当前数据库事实">
-            <article><Rows3 aria-hidden="true" /><span>原始招聘信息记录</span><strong>{formatNumber(metrics.data.total_jobs)}</strong><small>来源：mv_dash_total_jobs · 精确值</small></article>
-            <article><Database aria-hidden="true" /><span>来源平台</span><strong>{formatNumber(metrics.data.platform_count)}</strong><small>51job、Liepin、Zhilian</small></article>
-            <article><MapPinned aria-hidden="true" /><span>原始 work_city 不同值</span><strong>{formatNumber(metrics.data.city_count)}</strong><small>近似基数，不等于标准化城市数量</small></article>
-            <article><CalendarRange aria-hidden="true" /><span>当前可筛选日期边界</span><strong className="date-value">{options.data.date_min ?? "待核验"}<br />— {options.data.date_max ?? "待核验"}</strong><small>不代表每个月都通过完整性检查</small></article>
+            <article><Rows3 aria-hidden="true" /><span>原始招聘信息记录</span><strong>{formatNumber(metricsData.total_jobs)}</strong><small>来源：mv_dash_total_jobs · 精确值</small></article>
+            <article><Database aria-hidden="true" /><span>来源平台</span><strong>{formatNumber(metricsData.platform_count)}</strong><small>51job、Liepin、Zhilian</small></article>
+            <article><MapPinned aria-hidden="true" /><span>原始 work_city 不同值</span><strong>{formatNumber(metricsData.city_count)}</strong><small>近似基数，不等于标准化城市数量</small></article>
+            <article><CalendarRange aria-hidden="true" /><span>当前可筛选日期边界</span><strong className="date-value">{optionsData.date_min ?? "待核验"}<br />— {optionsData.date_max ?? "待核验"}</strong><small>不代表每个月都通过完整性检查</small></article>
           </section>
 
           <section className="data-quality-note" aria-labelledby="city-boundary-title">
