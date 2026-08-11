@@ -140,7 +140,7 @@ def shape_research_result(
     if spec.population == "skill_processed":
         limitations.append("技能标签可一条记录对应多个标签，结果为条次且不可跨标签相加为招聘信息记录总数。")
     if spec.population == "major_matched":
-        limitations.append("专业结果属于派生匹配子集；未匹配与多重匹配口径尚未由当前视图拆分。")
+        limitations.append("专业结果属于派生匹配子集；一条招聘信息记录可以关联多个专业，结果为关联条次且不可跨专业相加为招聘信息记录总数。")
     if spec.city_dimension:
         limitations.append(
             "城市映射只接受地级市名称前缀；区县孤立文本与歧义文本保持未映射。此映射不包含行政边界地图。"

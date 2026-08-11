@@ -14,7 +14,7 @@ from research_registry import (
 class ResearchRegistryTests(unittest.TestCase):
     def test_registry_has_stable_metrics_variables_and_real_mv_sources(self) -> None:
         self.assertEqual(len(METRICS), 4)
-        self.assertEqual(len(VARIABLES), 7)
+        self.assertEqual(len(VARIABLES), 8)
         self.assertGreaterEqual(len(QUERY_SPECS), 10)
         for spec in QUERY_SPECS:
             self.assertTrue(spec.source_view.startswith("public.mv_dash_"))
@@ -27,9 +27,24 @@ class ResearchRegistryTests(unittest.TestCase):
             "public.mv_dash_city_top",
         )
         self.assertEqual(
-            resolve_query("skill_tagged_record_count", "hard_skill", "occupation_major").source_view,
+            resolve_query("skill_tagged_record_count", "hard_skill_category", "occupation_major").source_view,
             "public.mv_dash_hard_by_major",
         )
+        month_major = resolve_query(
+            "major_match_association_count", "publish_month", "major_name"
+        )
+        self.assertEqual(month_major.source_view, "public.mv_dash_trend_major_monthly")
+        self.assertEqual(month_major.sample_strategy, "unavailable")
+
+    def test_real_view_semantics_use_associations_and_skill_categories(self) -> None:
+        self.assertEqual(METRICS["major_match_association_count"].unit, "条次")
+        self.assertFalse(METRICS["major_match_association_count"].additive)
+        self.assertIn("hard_skill_category", VARIABLES)
+        self.assertNotIn("occupation-by-month", {spec.id for spec in QUERY_SPECS})
+        with self.assertRaises(UnsupportedResearchQuery):
+            resolve_query(
+                "matched_recruitment_record_count", "publish_month", "occupation_major"
+            )
 
     def test_legacy_metric_alias_is_supported_only_for_compatible_query(self) -> None:
         self.assertEqual(
@@ -38,6 +53,10 @@ class ResearchRegistryTests(unittest.TestCase):
         )
         with self.assertRaises(UnsupportedResearchQuery):
             resolve_query("原始招聘信息记录数", "hard_skill")
+        self.assertEqual(
+            resolve_query("major_matched_record_count", "major_name").metric,
+            "major_match_association_count",
+        )
 
     def test_rejects_unknown_or_unregistered_combinations(self) -> None:
         with self.assertRaises(UnsupportedResearchQuery):

@@ -67,7 +67,8 @@ export const RESEARCH_METRIC_LABELS: Record<string, string> = {
   recruitment_record_count: "原始招聘信息记录数",
   matched_recruitment_record_count: "职业匹配招聘信息记录数",
   skill_tagged_record_count: "技能标签关联记录数",
-  major_matched_record_count: "专业匹配招聘信息记录数",
+  major_match_association_count: "专业匹配关联条次",
+  major_matched_record_count: "专业匹配关联条次",
   原始招聘信息记录数: "原始招聘信息记录数",
 };
 
@@ -84,6 +85,7 @@ export const VARIABLE_REGISTRY = [
   { id: "source_platform", name: "来源平台", group: "平台", roles: ["分组", "比较", "筛选"] },
   { id: "occupation_major", name: "职业大类", group: "职业", roles: ["观察", "分组", "筛选"] },
   { id: "hard_skill", name: "硬技能", group: "技能", roles: ["观察", "分组", "筛选"] },
+  { id: "hard_skill_category", name: "硬技能类别", group: "技能", roles: ["观察", "分组", "筛选"] },
   { id: "soft_skill_dimension", name: "软技能维度", group: "技能", roles: ["观察", "分组", "筛选"] },
   { id: "major_name", name: "专业名称", group: "专业", roles: ["观察", "分组", "筛选"] },
 ] as const;
@@ -110,14 +112,14 @@ export const RESEARCH_TEMPLATES = [
   {
     id: "time-city",
     name: "时间与地区变化",
-    description: "用于检验时间完整性、城市比较和跨期可比性。",
-    definition: { observation: "publish_month", groupBy: "work_city", comparison: "自定义两期" },
+    description: "先查看月份变化；当前城市来源仅为 Top N，需在工作区另行切换并持续显示局部覆盖限制。",
+    definition: { observation: "publish_month", groupBy: "", comparison: "自定义两期" },
   },
   {
     id: "occupation-skill",
     name: "职业与技能结构",
     description: "用于检验职业分类、技能质量层和样本回溯。",
-    definition: { observation: "hard_skill", groupBy: "occupation_major", comparison: "" },
+    definition: { observation: "hard_skill_category", groupBy: "occupation_major", comparison: "" },
   },
   {
     id: "platform-quality",

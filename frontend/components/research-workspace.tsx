@@ -126,12 +126,12 @@ export function ResearchWorkspace({ id }: { id: string }) {
     ...item,
     roles: item.roles.map((role) => Object.entries(roleLabels).find(([, label]) => label === role)?.[0] ?? role),
     description: "查询注册表加载后显示完整口径。",
-    recommended_metric: item.id === "hard_skill" || item.id === "soft_skill_dimension"
+    recommended_metric: item.id === "hard_skill" || item.id === "hard_skill_category" || item.id === "soft_skill_dimension"
       ? "skill_tagged_record_count"
       : item.id === "occupation_major"
         ? "matched_recruitment_record_count"
         : item.id === "major_name"
-          ? "major_matched_record_count"
+          ? "major_match_association_count"
           : "recruitment_record_count",
   }));
 
