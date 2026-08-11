@@ -55,6 +55,8 @@ const roleLabels: Record<string, string> = {
   filter: "筛选",
 };
 
+const RESULT_PAGE_SIZE = 100;
+
 function formatNumber(value: number | null | undefined) {
   return value == null ? "未提供" : new Intl.NumberFormat("zh-CN").format(value);
 }
@@ -111,6 +113,7 @@ export function ResearchWorkspace({ id }: { id: string }) {
   const [snapshotError, setSnapshotError] = useState("");
   const { data: registry, error: registryError } = useSWR<ResearchRegistryResponse>("/api/research/registry", fetcher);
   const [queryResult, setQueryResult] = useState<ResearchQueryResponse | null>(null);
+  const [resultPage, setResultPage] = useState(0);
   const [queryState, setQueryState] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [queryError, setQueryError] = useState("");
   const [lastQueryRequest, setLastQueryRequest] = useState<ResearchQueryRequest | null>(null);
@@ -141,6 +144,16 @@ export function ResearchWorkspace({ id }: { id: string }) {
     if (!draft) return "";
     return metricName(registry, draft.definition.metric);
   }, [draft, registry]);
+
+  const resultPageCount = Math.max(
+    1,
+    Math.ceil((queryResult?.points.length ?? 0) / RESULT_PAGE_SIZE),
+  );
+  const resultPageStart = resultPage * RESULT_PAGE_SIZE;
+  const visibleResultPoints = useMemo(
+    () => queryResult?.points.slice(resultPageStart, resultPageStart + RESULT_PAGE_SIZE) ?? [],
+    [queryResult, resultPageStart],
+  );
 
   function changeDefinition(patch: Partial<ResearchDefinition>, label: string, expensive = false) {
     if (!draft) return;
@@ -211,6 +224,7 @@ export function ResearchWorkspace({ id }: { id: string }) {
       if (!response.ok) throw new Error(errorMessage(payload, `招聘数据查询服务暂时不可用（HTTP ${response.status}）`));
       if (!payload) throw new Error("招聘数据查询服务返回了无法读取的响应");
       setQueryResult(payload as ResearchQueryResponse);
+      setResultPage(0);
       setLastQueryRequest(request);
       setQueryState("success");
       setInspector("evidence");
@@ -394,21 +408,33 @@ export function ResearchWorkspace({ id }: { id: string }) {
             ) : null}
             {queryError ? <div className="query-error" role="alert"><AlertTriangle aria-hidden="true" /><div><strong>{queryResult ? "新查询未应用，当前画布仍保留上一次结果" : "招聘数据查询未应用，当前画布仍无结果"}</strong><p>{queryError}</p></div></div> : null}
             {queryResult?.points.length ? (
-              <div className="research-result-table" tabIndex={0} role="region" aria-label="招聘数据查询结果表格">
-                <table>
-                  <caption>{queryResult.metric.definition}</caption>
-                  <thead><tr><th scope="col">{queryResult.group_by ? `分组变量：${variableName(registry, queryResult.group_by)}` : "序号"}</th><th scope="col">{`观察变量：${variableName(registry, queryResult.observation)}`}</th><th scope="col">{`${queryResult.metric.name}（${queryResult.metric.unit}）`}</th><th scope="col">招聘信息样本</th></tr></thead>
-                  <tbody>
-                    {queryResult.points.map((point, index) => (
-                      <tr key={point.id}>
-                        <td>{point.group ?? index + 1}</td>
-                        <th scope="row">{point.label}{point.city_code ? <small>地级市代码：{point.city_code}</small> : null}</th>
-                        <td>{formatNumber(point.value)} {queryResult.metric.unit}</td>
-                        <td>{point.sample_supported ? <button type="button" onClick={() => loadSamples(point)}>查看招聘信息样本</button> : <span>样本回溯规则尚未核验</span>}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="research-result-region">
+                <div className="result-pagination" role="group" aria-label="招聘数据查询结果分页">
+                  <p aria-live="polite">
+                    共 {formatNumber(queryResult.points.length)} 个结果点；当前显示第 {formatNumber(resultPageStart + 1)}–{formatNumber(Math.min(resultPageStart + RESULT_PAGE_SIZE, queryResult.points.length))} 个。完整结果已保留，分页不会改变统计口径或证据编号。
+                  </p>
+                  <div>
+                    <button type="button" disabled={resultPage === 0} onClick={() => setResultPage((page) => Math.max(0, page - 1))}>上一页</button>
+                    <span>第 {formatNumber(resultPage + 1)} / {formatNumber(resultPageCount)} 页</span>
+                    <button type="button" disabled={resultPage + 1 >= resultPageCount} onClick={() => setResultPage((page) => Math.min(resultPageCount - 1, page + 1))}>下一页</button>
+                  </div>
+                </div>
+                <div className="research-result-table" tabIndex={0} role="region" aria-label={`招聘数据查询结果表格，第 ${resultPage + 1} 页，共 ${resultPageCount} 页`}>
+                  <table>
+                    <caption>{queryResult.metric.definition}</caption>
+                    <thead><tr><th scope="col">{queryResult.group_by ? `分组变量：${variableName(registry, queryResult.group_by)}` : "序号"}</th><th scope="col">{`观察变量：${variableName(registry, queryResult.observation)}`}</th><th scope="col">{`${queryResult.metric.name}（${queryResult.metric.unit}）`}</th><th scope="col">招聘信息样本</th></tr></thead>
+                    <tbody>
+                      {visibleResultPoints.map((point, index) => (
+                        <tr key={point.id}>
+                          <td>{point.group ?? resultPageStart + index + 1}</td>
+                          <th scope="row">{point.label}{point.city_code ? <small>地级市代码：{point.city_code}</small> : null}</th>
+                          <td>{formatNumber(point.value)} {queryResult.metric.unit}</td>
+                          <td>{point.sample_supported ? <button type="button" onClick={() => loadSamples(point)}>查看招聘信息样本</button> : <span>样本回溯规则尚未核验</span>}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             ) : queryResult && queryState !== "loading" ? (
               <div className="empty-chart" role="status">
