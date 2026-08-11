@@ -28,7 +28,8 @@
 14. [`superpowers/specs/2026-08-11-server-test-environment-design.md`](./superpowers/specs/2026-08-11-server-test-environment-design.md)
 15. [`superpowers/plans/2026-08-11-server-test-environment.md`](./superpowers/plans/2026-08-11-server-test-environment.md)
 16. [`verification/2026-08-11_SERVER-TEST-RUNTIME.md`](./verification/2026-08-11_SERVER-TEST-RUNTIME.md)
-17. [`superpowers/specs/2026-08-11-public-ip-deployment-design.md`](./superpowers/specs/2026-08-11-public-ip-deployment-design.md)
+17. [`superpowers/specs/2026-08-11 《Employ26 v0.3 公网原始 IP 持久化部署设计》-public-ip-deployment-design.md`](<./superpowers/specs/2026-08-11 《Employ26 v0.3 公网原始 IP 持久化部署设计》-public-ip-deployment-design.md>)
+18. [`superpowers/plans/2026-08-11-public-ip-deployment.md`](./superpowers/plans/2026-08-11-public-ip-deployment.md)
 
 ## 追溯规则
 
