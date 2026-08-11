@@ -26,6 +26,7 @@
 12. [`v0.3/04-开发记录/2026-08-11_当前进度与后续任务交付说明_v0.3.md`](./v0.3/04-开发记录/2026-08-11_当前进度与后续任务交付说明_v0.3.md)
 13. [`verification/2026-08-11_PHASE-05-SERVER-REAL-DATA.md`](./verification/2026-08-11_PHASE-05-SERVER-REAL-DATA.md)
 14. [`superpowers/specs/2026-08-11-server-test-environment-design.md`](./superpowers/specs/2026-08-11-server-test-environment-design.md)
+15. [`superpowers/plans/2026-08-11-server-test-environment.md`](./superpowers/plans/2026-08-11-server-test-environment.md)
 
 ## 追溯规则
 
