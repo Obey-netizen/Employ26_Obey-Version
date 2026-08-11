@@ -203,7 +203,7 @@ def resolve_query(metric: str, observation: str, group_by: str = "") -> QuerySpe
         group_text = f" × {VARIABLES[group_by].name}" if group_by else ""
         recommended = VARIABLES[observation].recommended_metric
         reason = (
-            f"当前真实 mv_dash_* 视图尚不支持“{VARIABLES[observation].name}{group_text}”"
+            f"当前已登记的只读聚合视图尚不支持“{VARIABLES[observation].name}{group_text}”"
             f"与指标“{METRICS[metric_id].name}”的组合"
         )
         if metric_id != recommended and not group_by:

@@ -12,13 +12,13 @@ export default function CatalogPage() {
   return (
     <div className="product-page page-frame">
       <header className="page-intro">
-        <div><p className="eyebrow">数据目录</p><h1>可研究的数据、变量与版本</h1><p>目录描述数据可以如何使用，也明确哪些版本、完整性和权威总量尚未核验。</p></div>
-        <Link className="button button-primary" href="/data">浏览当前数据 <ArrowRight aria-hidden="true" /></Link>
+        <div><p className="eyebrow">数据目录</p><h1>查看可用于研究的数据组、分析变量和版本状态</h1><p>目录说明每类数据的现实含义和研究用途，也列出尚未核验的版本、完整性与统计口径。</p></div>
+        <Link className="button button-primary" href="/data">查看当前招聘数据 <ArrowRight aria-hidden="true" /></Link>
       </header>
       <section className="catalog-summary">
-        <article><Database aria-hidden="true" /><span>分析数据库</span><strong>Employ26</strong><small>实测 Dashboard 分析副本</small></article>
-        <article><TableProperties aria-hidden="true" /><span>物化视图</span><strong>54</strong><small>实测 `mv_dash_*`</small></article>
-        <article><Layers3 aria-hidden="true" /><span>上游仓库</span><strong>eps</strong><small>禁止新站执行写操作</small></article>
+        <article><Database aria-hidden="true" /><span>项目分析副本</span><strong>Employ26</strong><small>分析数据库的技术名称；本项目只读使用</small></article>
+        <article><TableProperties aria-hidden="true" /><span>只读聚合视图</span><strong>54 张</strong><small>PostgreSQL 物化视图（mv_dash_*），用于读取预先计算的统计结果</small></article>
+        <article><Layers3 aria-hidden="true" /><span>上游数据源</span><strong>eps</strong><small>技术名称；新站禁止写入、迁移或刷新</small></article>
         <article className="status-warning"><AlertTriangle aria-hidden="true" /><span>最近完整月</span><strong>待核验</strong><small>不能用当前日期简单推算</small></article>
       </section>
       <section className="catalog-table" aria-labelledby="catalog-title">

@@ -29,14 +29,14 @@ export function ProductNav() {
               || (href !== "/workbench" && pathname.startsWith(`${href}/`))
               || (href === "/catalog" && pathname === "/data");
             return (
-              <Link className={cn("product-nav-link", active && "is-active")} href={href} key={href}>
+              <Link aria-label={`打开${label}`} className={cn("product-nav-link", active && "is-active")} href={href} key={href}>
                 <Icon aria-hidden="true" />
                 <span>{label}</span>
               </Link>
             );
           })}
         </nav>
-        <Link className="maintenance-link" href="/maintenance">
+        <Link aria-label="打开维护中心" className="maintenance-link" href="/maintenance">
           <Wrench aria-hidden="true" />
           <span>维护中心</span>
         </Link>

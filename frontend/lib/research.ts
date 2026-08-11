@@ -63,15 +63,42 @@ export const QUALITY_LAYER_LABELS: Record<QualityLayer, string> = {
   unmatched: "未匹配或未处理",
 };
 
+export const RESEARCH_METRIC_LABELS: Record<string, string> = {
+  recruitment_record_count: "原始招聘信息记录数",
+  matched_recruitment_record_count: "职业匹配招聘信息记录数",
+  skill_tagged_record_count: "技能标签关联记录数",
+  major_matched_record_count: "专业匹配招聘信息记录数",
+  原始招聘信息记录数: "原始招聘信息记录数",
+};
+
+export const RESEARCH_COMPLETENESS_LABELS: Record<string, string> = {
+  full_view: "来源聚合视图全部返回",
+  top_n_partial: "仅返回排名靠前类别（Top N，非完整分布）",
+  matched_subset: "仅返回已匹配记录子集",
+  processed_subset: "仅返回已处理记录子集",
+};
+
 export const VARIABLE_REGISTRY = [
   { id: "publish_month", name: "发布时间（月）", group: "时间", roles: ["观察", "比较"] },
-  { id: "work_city", name: "工作城市", group: "地区", roles: ["观察", "分组", "筛选"] },
+  { id: "work_city", name: "广东地级市（标准化）", group: "地区", roles: ["观察", "分组", "筛选"] },
   { id: "source_platform", name: "来源平台", group: "平台", roles: ["分组", "比较", "筛选"] },
   { id: "occupation_major", name: "职业大类", group: "职业", roles: ["观察", "分组", "筛选"] },
   { id: "hard_skill", name: "硬技能", group: "技能", roles: ["观察", "分组", "筛选"] },
   { id: "soft_skill_dimension", name: "软技能维度", group: "技能", roles: ["观察", "分组", "筛选"] },
   { id: "major_name", name: "专业名称", group: "专业", roles: ["观察", "分组", "筛选"] },
 ] as const;
+
+export function getResearchMetricLabel(metric: string): string {
+  return RESEARCH_METRIC_LABELS[metric] ?? "未识别指标";
+}
+
+export function getResearchVariableLabel(variable: string): string {
+  return VARIABLE_REGISTRY.find((item) => item.id === variable)?.name ?? "未识别变量";
+}
+
+export function getResearchCompletenessLabel(completeness: string): string {
+  return RESEARCH_COMPLETENESS_LABELS[completeness] ?? "未登记返回范围";
+}
 
 export const RESEARCH_TEMPLATES = [
   {

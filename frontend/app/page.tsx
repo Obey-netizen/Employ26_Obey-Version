@@ -34,7 +34,7 @@ export default function LandingPage() {
         <section className="hero-section page-frame" aria-labelledby="hero-title">
           <div className="hero-copy">
             <p className="eyebrow">Humanist Digital Research Studio · v0.3</p>
-            <h1 id="hero-title">让每一次招聘数据分析，都能回到证据。</h1>
+            <h1 id="hero-title">查看广东招聘信息记录，建立可追溯、可复现、可导出的科研分析</h1>
             <p className="hero-lede">
               Employ26 帮助项目核心负责人从招聘信息记录中完成可追溯、可复现、可导出的科研分析。
               系统呈现事实、比较条件和质量限制，研究结论由负责人独立研判。
@@ -69,7 +69,7 @@ export default function LandingPage() {
           <div className="page-frame status-grid">
             <div>
               <p className="section-index">01 · 当前可研究数据</p>
-              <h2 id="status-title">知道数据有什么，也知道它还缺什么。</h2>
+              <h2 id="status-title">查看当前可研究的数据范围与未核验项</h2>
             </div>
             <div className="status-ledger">
               <div>
@@ -79,8 +79,8 @@ export default function LandingPage() {
               </div>
               <div>
                 <span>数据规模</span>
-                <strong>千万级招聘信息记录</strong>
-                <small>权威总量、去重口径与最近完整月仍待工程核验</small>
+                <strong>10,520,753 条招聘信息记录</strong>
+                <small>当前实测总量；去重口径与最近完整月仍待工程核验</small>
               </div>
               <div>
                 <span>平台范围</span>
@@ -99,7 +99,7 @@ export default function LandingPage() {
         <section className="capability-section page-frame" aria-labelledby="capability-title">
           <div className="section-heading">
             <p className="section-index">02 · 研究闭环</p>
-            <h2 id="capability-title">三个动作，构成一项可以复查的研究。</h2>
+            <h2 id="capability-title">通过研究定义、证据核查和快照导出配置保存分析过程</h2>
           </div>
           <div className="capability-list">
             <article>
@@ -120,7 +120,7 @@ export default function LandingPage() {
               <FileCheck2 aria-hidden="true" />
               <p className="article-number">C</p>
               <h3>固化与导出</h3>
-              <p>创建不可变快照，再按内容、字段、质量层和格式配置科研材料。</p>
+              <p>创建不可变快照，再预览科研材料的内容、字段、质量层和格式；导出任务尚未启用。</p>
               <Link href="/exports">进入导出中心 <ArrowRight aria-hidden="true" /></Link>
             </article>
           </div>
@@ -137,7 +137,7 @@ export default function LandingPage() {
             </div>
             <div>
               <p className="section-index">03 · 方法透明</p>
-              <h2 id="method-title">事实、比较与人工研判，边界始终清楚。</h2>
+              <h2 id="method-title">区分系统提供的事实、比较条件与负责人人工研判</h2>
               <p>
                 一条招聘信息记录不等于一个真实岗位空缺或就业人数。系统只呈现确定性事实、
                 确定性比较与质量信息；人工研判不会被伪装成系统结论。
@@ -153,7 +153,7 @@ export default function LandingPage() {
 
       <footer className="landing-footer page-frame">
         <span>Employ26 · 科研工作台 v0.3</span>
-        <span>测试环境 · 正式权限尚未启用</span>
+        <span>测试环境：身份认证与正式权限尚未启用</span>
       </footer>
     </div>
   );
