@@ -39,14 +39,15 @@ def _read_db_config() -> dict[str, str]:
     result: dict[str, Any] = {}
     in_db = False
     for raw in yaml_path.read_text(encoding="utf-8").splitlines():
+        is_indented = bool(raw[:1].isspace())
         stripped = raw.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        if stripped.startswith("database:"):
+        if stripped == "database:" and not is_indented:
             in_db = True
             continue
         if in_db:
-            if ":" in stripped and not stripped.startswith(" "):
+            if not is_indented:
                 break
             if ":" in stripped:
                 k, v = stripped.split(":", 1)
