@@ -23,6 +23,7 @@
 9. [`verification/2026-08-10_DESIGN-IMPLEMENTATION-HANDOFF.md`](./verification/2026-08-10_DESIGN-IMPLEMENTATION-HANDOFF.md)
 10. [`v0.3/04-开发记录/2026-08-11_全站界面文案整改实施记录_v0.3.md`](./v0.3/04-开发记录/2026-08-11_全站界面文案整改实施记录_v0.3.md)
 11. [`verification/2026-08-11_COPY-CONTENT-IMPLEMENTATION.md`](./verification/2026-08-11_COPY-CONTENT-IMPLEMENTATION.md)
+12. [`v0.3/04-开发记录/2026-08-11_当前进度与后续任务交付说明_v0.3.md`](./v0.3/04-开发记录/2026-08-11_当前进度与后续任务交付说明_v0.3.md)
 
 ## 追溯规则
 
