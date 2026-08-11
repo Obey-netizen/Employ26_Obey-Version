@@ -27,6 +27,7 @@
 13. [`verification/2026-08-11_PHASE-05-SERVER-REAL-DATA.md`](./verification/2026-08-11_PHASE-05-SERVER-REAL-DATA.md)
 14. [`superpowers/specs/2026-08-11-server-test-environment-design.md`](./superpowers/specs/2026-08-11-server-test-environment-design.md)
 15. [`superpowers/plans/2026-08-11-server-test-environment.md`](./superpowers/plans/2026-08-11-server-test-environment.md)
+16. [`verification/2026-08-11_SERVER-TEST-RUNTIME.md`](./verification/2026-08-11_SERVER-TEST-RUNTIME.md)
 
 ## 追溯规则
 
