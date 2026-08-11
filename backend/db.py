@@ -25,8 +25,23 @@ def get_engine() -> Engine:
     Returns:
         Engine: 进程内共享的 SQLAlchemy engine。
     """
-    url = get_db_config().pg_sqlalchemy_url()
-    return create_engine(url, pool_pre_ping=True, pool_size=20, max_overflow=20)
+    config = get_db_config()
+    url = config.pg_sqlalchemy_url()
+    return create_engine(
+        url,
+        connect_args=config.pg_connect_args(),
+        pool_pre_ping=True,
+        pool_size=20,
+        max_overflow=20,
+    )
+
+
+def _validate_read_query(sql: str) -> None:
+    """只允许内部单条 SELECT／WITH 查询进入数据库访问层。"""
+    _reject_statement_stacking(sql)
+    normalized = sql.lstrip().upper()
+    if not (normalized.startswith("SELECT") or normalized.startswith("WITH")):
+        raise ValueError("数据库访问层仅允许只读 SELECT／WITH 查询")
 
 
 def fetch_rows(sql: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
@@ -39,6 +54,7 @@ def fetch_rows(sql: str, params: dict[str, Any] | None = None) -> list[dict[str,
     Returns:
         list[dict]: 每行以列名为键的字典。
     """
+    _validate_read_query(sql)
     with get_engine().connect() as conn:
         result = conn.execute(text(sql), params or {})
         return [dict(row) for row in result.mappings()]
@@ -79,7 +95,7 @@ def explain(sql: str, params: dict[str, Any] | None = None) -> str:
     Returns:
         str: EXPLAIN 计划文本（多行拼接）。
     """
-    _reject_statement_stacking(sql)
+    _validate_read_query(sql)
     with get_engine().connect() as conn:
         result = conn.execute(text(f"EXPLAIN {sql}"), params or {})
         return "\n".join(row[0] for row in result)
