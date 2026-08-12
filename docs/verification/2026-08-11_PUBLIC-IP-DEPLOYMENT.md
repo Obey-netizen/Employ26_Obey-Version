@@ -118,6 +118,31 @@ Business host: hostname `WIN-CDI9LOJ3C9O`; Microsoft Windows Server 2025 Datacen
 Formal repo: `D:\PythonProjects\EmployDashboard-research-workbench-v0.3`, clean on `feat/research-workbench-v1` at `7b9917a882bb5330b6b33f8da8958891cf6a7236`.
 
 No password, private key, token, full database URL, Authorization value, or sensitive command line is recorded.
+## Current continuation audit (2026-08-12)
+
+Status: BLOCKED before remote mutation. The requested database boundary remains the `Employ26` analytics copy only; no connection to the upstream `eps` database, no schema change, migration, refresh, or data write was attempted.
+
+### Local verification executed
+
+- Backend: `python -m unittest discover -s tests -v` from `backend` — 15 tests passed.
+- Backend: `python -m compileall -q .` from `backend` — exit code 0.
+- Frontend deployment-copy tests — 2 tests passed.
+- Frontend TypeScript check — exit code 0.
+- Frontend ESLint — exit code 0.
+- Frontend production build with `DASHBOARD_API_ORIGIN=http://127.0.0.1:8010` and `NEXT_PUBLIC_EMPLOY26_DEPLOYMENT_MODE=protected-public-ip` — Next.js build completed and generated all listed routes.
+
+The initial backend test invocation from the repository root failed during test collection because the tests intentionally import modules relative to `backend`; the same test suite passed from the documented `backend` working directory. No source fix was made for this execution-path issue.
+
+### Remote read-only probe attempted
+
+On 2026-08-12, the documented ProxyJump path to the existing management endpoint was attempted for a non-mutating hostname/listener/task/service check. The jump-host authentication returned `Permission denied`, followed by `Connection closed by UNKNOWN port 65535`. The database password supplied in chat was not used as an SSH password, was not embedded in a command, and was not written to disk.
+
+Because the authenticated management session is unavailable, the following required gates remain unexecuted: current remote repository state, `Employ26` database name and both read-only session flags, API/Web startup, task/service registration, restricted Web tunnel, Caddy staging/production certificate issuance, external port isolation, browser acceptance, recovery, rollback, and credential handoff. No remote server, database, task, service, firewall rule, or public listener was modified.
+
+### Current completion decision
+
+`Employ26 v0.3` is not deployed. The local source is validated and the deployment design preserves the database-copy-only/read-only boundary, but the public entry cannot be truthfully reported until a valid, authorized SSH management session and the remaining deployment evidence are available.
+
 ## Successful read-only transcript (2026-08-12)
 
 Jump command block:
