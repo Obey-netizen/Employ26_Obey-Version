@@ -106,3 +106,15 @@ git fsck --no-progress
 
 - NEEDS_CONTEXT：需要可安全使用的跳板机只读认证会话，才能复核跳板机与业务服务器的当前事实，并确认 80、443、8765、22022 和 8000 的监听所有权符合 DEPLOY-001。
 - 其余部署、验证、恢复、回滚和凭据交付步骤均未执行，不能据此作出完成判断。
+-
+## Task 1 baseline refill (2026-08-12)
+
+Status: DONE for Task 1 read-only baseline confirmation. This section supersedes the earlier NEEDS_CONTEXT note. No server mutation was performed.
+
+Jump host: hostname `iZvx7wsl24vxr8Z`; Microsoft Windows Server 2019 Datacenter 64-bit `10.0.17763.8755`; C: used `23,864,836,096` bytes, free `18,977,878,016` bytes; only `127.0.0.1:22022` listened among 80/443/22022/28765, owned by PID `4160` (`C:\Windows\System32\OpenSSH\sshd.exe`); no `Employ26-*` tasks/services listed.
+
+Business host: hostname `WIN-CDI9LOJ3C9O`; Microsoft Windows Server 2025 Datacenter 64-bit `10.0.26100`; D: used `1,924,816,687,104` bytes, free `172,335,308,800` bytes; `127.0.0.1:5432` and `[::1]:5432` listened, owned by PID `14372` (`D:\PostgreSQL\18\pgsql\bin\postgres.exe`); 8000/8010/8765 were not listening; `Employ26-Backend`, `Employ26-CacheWarm`, `Employ26-Frontend` were `Ready` and untouched; no `Employ26-*` services returned.
+
+Formal repo: `D:\PythonProjects\EmployDashboard-research-workbench-v0.3`, clean on `feat/research-workbench-v1` at `7b9917a882bb5330b6b33f8da8958891cf6a7236`.
+
+No password, private key, token, full database URL, Authorization value, or sensitive command line is recorded.
