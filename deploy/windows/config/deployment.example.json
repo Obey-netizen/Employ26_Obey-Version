@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "deploymentMode": "protected-public-ip",
+  "database": { "name": "Employ26", "address": "127.0.0.1", "port": 5432 },
+  "businessServer": {
+    "api": { "address": "127.0.0.1", "port": 8010 },
+    "web": { "address": "127.0.0.1", "port": 8765 },
+    "tunnel": { "address": "127.0.0.1", "port": 28765 }
+  },
+  "jumpHost": { "address": "127.0.0.1", "managementPort": 22022, "publicHttpPort": 80, "publicHttpsPort": 443 },
+  "tasks": { "postgresql": "Employ26-PostgreSQL18", "api": "Employ26-v0.3-API", "web": "Employ26-v0.3-Web", "webTunnel": "Employ26-v0.3-WebTunnel", "health": "Employ26-v0.3-Health", "caddy": "Employ26-v0.3-Caddy", "publicHealth": "Employ26-v0.3-PublicHealth" },
+  "paths": { "runtimeRoot": "D:\\PythonProjects\\EmployDashboard-research-workbench-v0.3-runtime", "deploymentRoot": "D:\\PythonProjects\\EmployDashboard-research-workbench-v0.3-runtime\\deployment", "logRoot": "D:\\PythonProjects\\EmployDashboard-research-workbench-v0.3-runtime\\deployment\\logs", "caddyRoot": "C:\\ProgramData\\Employ26\\Caddy", "basicAuthHashPath": "C:\\ProgramData\\Employ26\\Config\\basic-auth.hash" },
+  "thresholds": { "logRetentionDays": 14, "healthIntervalSeconds": 60, "recoveryFailures": 3, "recoveryCooldownMinutes": 5, "recoveryMaxInWindow": 3, "recoveryWindowMinutes": 30 },
+  "caddy": { "version": "2.11.4", "url": "https://github.com/caddyserver/caddy/releases/download/v2.11.4/caddy_2.11.4_windows_amd64.zip", "sha512": "cd5ccfd86a4b40732cf715890d0dca5bf3f63adefec5a7914de85adf240c60ce7e5d2791631b88ef9758e46b23bb1730e020b9c5d696889740b284ffd4788e35" }
+}
