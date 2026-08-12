@@ -1,0 +1,108 @@
+# Employ26 v0.3 公网原始 IP 持久化部署验证账本
+
+| 字段 | 内容 |
+|---|---|
+| 文档编号 | DEPLOY-001 |
+| 日期 | 2026-08-11 |
+| 状态 | 部署进行中；本账本仅记录已执行证据 |
+| 正式代码分支 | `feat/research-workbench-v1` |
+| SOURCE_HEAD | `301b0a1d53db92fb3834622959957265ef9ec49f` |
+
+## 基线
+
+状态：已执行（仅本地源代码基线）。
+
+- 分支：`feat/research-workbench-v1`。
+- `SOURCE_HEAD`：`301b0a1d53db92fb3834622959957265ef9ec49f`。
+- 工作区在创建本账本前无未提交修改。
+- `git diff --check` 退出码为 0。
+- `git fsck --no-progress` 退出码为 0；输出包含一个 dangling blob：`18874b010e7fd5b9955f58ca2f518f6140f6314f`。
+
+## 本地测试
+
+状态：未执行。
+
+本任务仅复核冻结基线；不重复执行后端、Python 编译、TypeScript、ESLint 或 Next.js 构建。
+
+## 服务器同步
+
+状态：未执行（NEEDS_CONTEXT）。
+
+未建立可安全使用的只读业务服务器认证会话，因此未采集业务服务器 hostname、时间、磁盘、监听端口、计划任务或服务事实。
+
+## PostgreSQL
+
+状态：未执行。
+
+## API
+
+状态：未执行。
+
+## Web
+
+状态：未执行。
+
+## 隧道
+
+状态：未执行。
+
+## Caddy staging
+
+状态：未执行。
+
+## Caddy production
+
+状态：未执行。
+
+## 认证
+
+状态：未执行。
+
+## 外部端口扫描
+
+状态：未执行。
+
+## 浏览器矩阵
+
+状态：未执行。
+
+## 恢复
+
+状态：未执行。
+
+## 回滚
+
+状态：未执行。
+
+## 凭据交付
+
+状态：未执行。
+
+本账本不保存密码、私钥、令牌、完整数据库连接信息或 Authorization 值。
+
+## 已执行命令
+
+### 本地源代码基线
+
+```powershell
+git status --short --branch
+git branch --show-current
+git rev-parse HEAD
+git diff --check
+git fsck --no-progress
+```
+
+结果：分支与 `SOURCE_HEAD` 如“基线”所列；工作区干净；`git diff --check` 和 `git fsck --no-progress` 均退出码 0。
+
+### 跳板机只读认证探测
+
+```text
+使用 SSH BatchMode=yes 与 20 秒连接超时发起只读认证探测。
+```
+
+结果：`Permission denied (publickey,password,keyboard-interactive).` 未向命令、日志或本账本输入任何密码、私钥、令牌或其他敏感值；因此没有执行任何远程检查，也没有修改任一服务器。
+
+## 剩余阻塞项
+
+- NEEDS_CONTEXT：需要可安全使用的跳板机只读认证会话，才能复核跳板机与业务服务器的当前事实，并确认 80、443、8765、22022 和 8000 的监听所有权符合 DEPLOY-001。
+- 其余部署、验证、恢复、回滚和凭据交付步骤均未执行，不能据此作出完成判断。
