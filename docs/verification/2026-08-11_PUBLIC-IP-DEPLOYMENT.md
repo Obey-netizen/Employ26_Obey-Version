@@ -118,3 +118,31 @@ Business host: hostname `WIN-CDI9LOJ3C9O`; Microsoft Windows Server 2025 Datacen
 Formal repo: `D:\PythonProjects\EmployDashboard-research-workbench-v0.3`, clean on `feat/research-workbench-v1` at `7b9917a882bb5330b6b33f8da8958891cf6a7236`.
 
 No password, private key, token, full database URL, Authorization value, or sensitive command line is recorded.
+## Successful read-only transcript (2026-08-12)
+
+Jump command block:
+```powershell
+hostname
+Get-Date -Format o
+Get-PSDrive C | Select-Object Name,Used,Free
+Get-NetTCPConnection -State Listen | Where-Object LocalPort -in 80,443,22022,28765 | Sort-Object LocalPort
+Get-ScheduledTask | Where-Object TaskName -like 'Employ26*' | Select-Object TaskName,State
+Get-Service | Where-Object Name -like 'Employ26*' | Select-Object Name,Status,StartType
+```
+Output: `JUMP_TIME=2026-08-12T14:04:42.3501976+08:00`; hostname `iZvx7wsl24vxr8Z`; OS Microsoft Windows Server 2019 Datacenter 64-bit `10.0.17763.8755`; C used `23864836096`, free `18977878016`; only `127.0.0.1:22022` PID `4160` (`C:\Windows\System32\OpenSSH\sshd.exe`) listened; 80/443/28765 none; no Employ26 tasks/services.
+
+Business command block:
+```powershell
+hostname
+Get-Date -Format o
+Get-PSDrive D | Select-Object Name,Used,Free
+Get-NetTCPConnection -State Listen | Where-Object LocalPort -in 5432,8000,8010,8765 | Sort-Object LocalPort
+Get-ScheduledTask | Where-Object TaskName -like 'Employ26*' | Select-Object TaskName,State
+Get-Service | Where-Object Name -like 'Employ26*' | Select-Object Name,Status,StartType
+git -C D:\PythonProjects\EmployDashboard-research-workbench-v0.3 status --short --branch
+git -C D:\PythonProjects\EmployDashboard-research-workbench-v0.3 branch --show-current
+git -C D:\PythonProjects\EmployDashboard-research-workbench-v0.3 rev-parse HEAD
+```
+Output: `JUMP_OR_BUSINESS_TIME=2026-08-12T14:03:54.8016905+08:00`; hostname `WIN-CDI9LOJ3C9O`; OS Microsoft Windows Server 2025 Datacenter 64-bit `10.0.26100`; D used `1924816687104`, free `172335308800`; `127.0.0.1:5432` and `[::1]:5432` PID `14372` (`D:\PostgreSQL\18\pgsql\bin\postgres.exe`) listened; 8000/8010/8765 none; Employ26-Backend/CacheWarm/Frontend Ready; no Employ26 services; repo clean on `feat/research-workbench-v1`, HEAD `7b9917a882bb5330b6b33f8da8958891cf6a7236`.
+
+Passwords, private keys, tokens, full database URLs, Authorization values, and sensitive command lines are excluded. The earlier failed SSH probe remains historical context; all later deployment sections remain `未执行`.
