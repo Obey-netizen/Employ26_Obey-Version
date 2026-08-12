@@ -1,6 +1,8 @@
 import { Activity, Database, Server, ShieldAlert } from "lucide-react";
+import { getDeploymentCopy } from "@/lib/deployment-copy.mjs";
 
 export default function MaintenancePage() {
+  const copy = getDeploymentCopy(process.env.NEXT_PUBLIC_EMPLOY26_DEPLOYMENT_MODE);
   return (
     <div className="product-page page-frame">
       <header className="page-intro compact">
@@ -11,10 +13,10 @@ export default function MaintenancePage() {
         </div>
       </header>
       <section className="maintenance-grid" aria-label="维护状态">
-        <article><Activity aria-hidden="true" /><span>研究查询服务</span><strong>服务器真实闭环未验证</strong><small>阶段 5 本地代码已实现；FastAPI、PostgreSQL、真实 API 与浏览器查询尚未验收</small></article>
-        <article><Database aria-hidden="true" /><span>数据连接</span><strong>本地尚未连接核验</strong><small>服务器阶段 4 曾验证只读连接；禁止对 eps 执行写入、迁移或刷新</small></article>
-        <article><Server aria-hidden="true" /><span>应用版本</span><strong>Employ26 v0.3</strong><small>COPY-001 本地实现；尚未推送、合并或部署，本页不是实时监控</small></article>
-        <article className="status-warning"><ShieldAlert aria-hidden="true" /><span>权限状态</span><strong>身份认证未启用</strong><small>只能验收界面边界，不能声称真实越权阻止</small></article>
+        <article><Activity aria-hidden="true" /><span>研究查询服务</span><strong>{copy.queryTitle}</strong><small>只读查询能力与真实数据连接状态按当前部署模式说明。</small></article>
+        <article><Database aria-hidden="true" /><span>数据连接</span><strong>{copy.dataTitle}</strong><small>分析副本仅用于研究查询；禁止写入、迁移或刷新生产数据。</small></article>
+        <article><Server aria-hidden="true" /><span>应用版本</span><strong>{copy.versionTitle}</strong><small>本页展示实施状态，不是实时监控。</small></article>
+        <article className="status-warning"><ShieldAlert aria-hidden="true" /><span>权限状态</span><strong>{copy.authTitle}</strong><small>{copy.authDetail}</small></article>
       </section>
     </div>
   );

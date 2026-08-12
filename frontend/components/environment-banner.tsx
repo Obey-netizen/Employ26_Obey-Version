@@ -1,11 +1,13 @@
 import { ShieldAlert } from "lucide-react";
+import { getDeploymentCopy } from "@/lib/deployment-copy.mjs";
 
 export function EnvironmentBanner() {
+  const copy = getDeploymentCopy(process.env.NEXT_PUBLIC_EMPLOY26_DEPLOYMENT_MODE);
   return (
     <div className="environment-banner" role="status">
       <ShieldAlert aria-hidden="true" />
-      <span>测试环境：身份认证未启用</span>
-      <span className="environment-note">仅可在本机、内网、VPN 或有外层保护的环境使用；当前不能验证真实权限拦截</span>
+      <span>{copy.bannerTitle}</span>
+      <span className="environment-note">{copy.bannerDetail}</span>
     </div>
   );
 }
