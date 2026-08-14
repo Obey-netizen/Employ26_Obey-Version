@@ -284,13 +284,40 @@ export interface DictionaryResponse {
   tables: TableEntry[];
 }
 
-// SWR 通用 fetcher：非 2xx 抛错，交给页面渲染错误态。
-export async function fetcher<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`请求失败: ${res.status}`);
+export class ApiRequestError extends Error {
+  constructor(
+    message: string,
+    public readonly kind: "timeout" | "unavailable" | "http" | "invalid-response",
+    public readonly status?: number,
+  ) {
+    super(message);
+    this.name = "ApiRequestError";
   }
-  return (await res.json()) as T;
+}
+
+// SWR 通用 fetcher：统一超时、网络不可用和非 2xx 错误，交给页面渲染可行动错误态。
+export async function fetcher<T>(url: string): Promise<T> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 10_000);
+  let res: Response;
+  try {
+    res = await fetch(url, { signal: controller.signal });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new ApiRequestError("数据服务响应超时", "timeout");
+    }
+    throw new ApiRequestError("无法连接数据服务", "unavailable");
+  } finally {
+    window.clearTimeout(timeout);
+  }
+  if (!res.ok) {
+    throw new ApiRequestError(`请求失败: ${res.status}`, "http", res.status);
+  }
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiRequestError("数据服务返回了无效响应", "invalid-response", res.status);
+  }
 }
 
 // —— 专业需求分析页（/major）——

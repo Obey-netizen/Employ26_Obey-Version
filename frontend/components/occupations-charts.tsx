@@ -8,8 +8,8 @@ import { ChartCard, COLORS } from "@/components/charts";
 import { DistributionItem, PlatformStructureItem } from "@/lib/api";
 
 const TOOLTIP_STYLE = {
-  borderRadius: "8px", border: "1px solid #E2E8F0", background: "#fff",
-  boxShadow: "0 10px 25px -5px rgba(0,0,0,0.1), 0 4px 10px -6px rgba(0,0,0,0.1)",
+  borderRadius: "6px", border: "1px solid #D8D8CF", background: "#FBFAF7",
+  boxShadow: "0 12px 28px rgba(32,35,31,0.12)",
   padding: "8px 12px", fontSize: "13px",
 };
 const TOOLTIP_WRAPPER = { zIndex: 100 };
@@ -24,12 +24,12 @@ function HBar({ data, marginLeft = 120, color, truncateAt }: {
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={sorted} layout="vertical" margin={{ top: 2, right: 20, bottom: 2, left: marginLeft }}>
         <defs><linearGradient id={`g-occ-${color.replace("#", "")}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor={color} stopOpacity={0.7} /><stop offset="100%" stopColor={color} stopOpacity={1} /></linearGradient></defs>
-        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
+        <CartesianGrid strokeDasharray="2 4" stroke="#DEDCD3" horizontal={false} />
         <XAxis type="number" tickFormatter={fmt} tick={{ fontSize: 11, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
         <YAxis type="category" dataKey="label" width={marginLeft > 100 ? 80 : marginLeft - 5} interval={0} tick={{ fontSize: 10, fill: "#475569" }} axisLine={false} tickLine={false}
           tickFormatter={truncateAt ? (v: string) => v.length > 6 ? `${v.slice(0, truncateAt)}…` : v : undefined} />
         <Tooltip formatter={fmt} contentStyle={TOOLTIP_STYLE} wrapperStyle={TOOLTIP_WRAPPER} />
-        <Bar dataKey="value" fill={`url(#g-occ-${color.replace("#", "")})`} radius={[0, 6, 6, 0]} />
+        <Bar dataKey="value" fill={`url(#g-occ-${color.replace("#", "")})`} radius={[0, 3, 3, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -70,11 +70,11 @@ export function OccScoreHistChart({ data, error }: { data?: DistributionItem[]; 
     <ChartCard title="Top1 匹配分数分布（20 桶）" data={data} error={error}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ bottom: 28 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+          <CartesianGrid strokeDasharray="2 4" stroke="#DEDCD3" vertical={false} />
           <XAxis dataKey="label" interval={0} angle={-45} textAnchor="end" height={50} tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
           <YAxis tickFormatter={fmt} tick={{ fontSize: 11, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
           <Tooltip formatter={fmt} contentStyle={TOOLTIP_STYLE} wrapperStyle={TOOLTIP_WRAPPER} />
-          <Bar dataKey="value" fill={COLORS[4]} radius={[4, 4, 0, 0]} />
+          <Bar dataKey="value" fill={COLORS[4]} radius={[3, 3, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </ChartCard>
@@ -99,7 +99,7 @@ export function OccPlatformStructureChart({ data, error }: { data?: PlatformStru
     <ChartCard title="平台 × 职业大类结构对比" data={pivoted?.data} error={error}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={pivoted?.data} margin={{ bottom: 28 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+          <CartesianGrid strokeDasharray="2 4" stroke="#DEDCD3" vertical={false} />
           <XAxis dataKey="major" interval={0} angle={-30} textAnchor="end" height={50} tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false}
             tickFormatter={(v: string) => v.length > 8 ? `${v.slice(0, 8)}…` : v} />
           <YAxis tickFormatter={(v) => `${(Number(v) / 1e4).toFixed(0)}万`} tick={{ fontSize: 11, fill: "#94A3B8" }} axisLine={false} tickLine={false} />

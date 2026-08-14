@@ -143,6 +143,10 @@ Because the authenticated management session is unavailable, the following requi
 
 `Employ26 v0.3` is not deployed. The local source is validated and the deployment design preserves the database-copy-only/read-only boundary, but the public entry cannot be truthfully reported until a valid, authorized SSH management session and the remaining deployment evidence are available.
 
+### External reachability probe (2026-08-12 continuation)
+
+Status: not reachable, consistent with the deployment not having been activated. TCP probes to `8.163.93.151:80` and `8.163.93.151:443` both returned `TcpTestSucceeded=False`; an HTTP HEAD request could not connect. No firewall, security-group, Caddy, or server-side setting was changed by this probe.
+
 ## Successful read-only transcript (2026-08-12)
 
 Jump command block:

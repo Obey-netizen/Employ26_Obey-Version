@@ -16,22 +16,22 @@ import {
   YAxis,
 } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DistributionItem, TrendPoint } from "@/lib/api";
+import { ApiRequestError, DistributionItem, TrendPoint } from "@/lib/api";
 
 // ---------------------------------------------------------------------------
 // Design tokens
 // ---------------------------------------------------------------------------
 export const COLORS = [
-  "#3B82F6", "#F59E0B", "#10B981", "#8B5CF6",
-  "#EC4899", "#06B6D4", "#F97316", "#6366F1",
-  "#14B8A6", "#E11D48",
+  "#356555", "#A85F43", "#829384", "#6D8791",
+  "#9C6B5A", "#718B78", "#B08A62", "#5E7770",
+  "#8D967D", "#9C3F32",
 ];
 
 const TOOLTIP_STYLE = {
-  borderRadius: "8px",
-  border: "1px solid #E2E8F0",
-  background: "#fff",
-  boxShadow: "0 10px 25px -5px rgba(0,0,0,0.1), 0 4px 10px -6px rgba(0,0,0,0.1)",
+  borderRadius: "6px",
+  border: "1px solid #D8D8CF",
+  background: "#FBFAF7",
+  boxShadow: "0 12px 28px rgba(32,35,31,0.12)",
   padding: "8px 12px",
   fontSize: "13px",
 };
@@ -61,22 +61,25 @@ export function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-5 py-3">
-        <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
+    <div className="studio-chart-card">
+      <div className="studio-chart-card-header">
+        <h3>{title}</h3>
         {subtitle && (
-          <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>
+          <p>{subtitle}</p>
         )}
       </div>
       <div className="h-80 sm:h-72 p-3 sm:p-4">
         {error ? (
-          <div className="flex h-full items-center justify-center text-sm text-red-500">
-            数据加载失败
+          <div className="studio-chart-state studio-chart-state-error" role="alert">
+            <strong>{error instanceof ApiRequestError ? error.message : "数据加载失败"}</strong>
+            <button type="button" className="text-link studio-chart-retry" onClick={() => window.location.reload()}>
+              重新加载
+            </button>
           </div>
         ) : !data ? (
           <Skeleton className="h-full w-full" />
         ) : data.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-slate-400">
+          <div className="studio-chart-state">
             暂无数据
           </div>
         ) : (
