@@ -203,15 +203,25 @@ function isChart(value: string): value is DashboardChartSelection {
 function isIsoDate(value: string | null): value is string {
   if (!value || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
-  const parsed = new Date(Date.UTC(year, month - 1, day));
+  const parsed = utcDate(year, month - 1, day);
   return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
 }
 
 function isoMonthEnd(year: number, month: number): string {
-  const last = new Date(Date.UTC(year, month, 0));
-  return `${last.getUTCFullYear()}-${pad(last.getUTCMonth() + 1)}-${pad(last.getUTCDate())}`;
+  const last = utcDate(year, month, 0);
+  return `${padYear(last.getUTCFullYear())}-${pad(last.getUTCMonth() + 1)}-${pad(last.getUTCDate())}`;
+}
+
+function utcDate(year: number, month: number, day: number): Date {
+  const result = new Date(0);
+  result.setUTCFullYear(year, month, day);
+  return result;
 }
 
 function pad(value: number): string {
   return String(value).padStart(2, "0");
+}
+
+function padYear(value: number): string {
+  return String(value).padStart(4, "0");
 }

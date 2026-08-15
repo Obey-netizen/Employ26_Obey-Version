@@ -76,3 +76,26 @@ test("serialization drops malformed natural-period state", () => {
 
   assert.equal(url.includes("period_kind"), false);
 });
+
+test("years 0001 through 0099 retain their calendar year in all URL period forms", () => {
+  const naturalCases = [
+    ["year", "0001", { kind: "year", start: "0001-01-01", end: "0001-12-31" }],
+    ["half-year", "0001-H1", { kind: "half-year", start: "0001-01-01", end: "0001-06-30" }],
+    ["quarter", "0001-Q1", { kind: "quarter", start: "0001-01-01", end: "0001-03-31" }],
+    ["month", "0099-02", { kind: "month", start: "0099-02-01", end: "0099-02-28" }],
+  ] as const;
+
+  for (const [kind, anchor, expected] of naturalCases) {
+    const state = parseDataCenterUrl(`?board=trends&period_kind=${kind}&period_anchor=${anchor}`);
+    assert.deepEqual(state.period, expected);
+  }
+
+  const custom = parseDataCenterUrl(
+    "?board=detail&period_kind=custom&period_start=0001-02-01&period_end=0001-02-28",
+  );
+  assert.deepEqual(custom.period, {
+    kind: "custom",
+    start: "0001-02-01",
+    end: "0001-02-28",
+  });
+});
