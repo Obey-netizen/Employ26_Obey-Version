@@ -73,15 +73,21 @@ Describe 'Employ26 local deployment script behavior' {
   Assert-False $plan.recoveryEnabled
   Assert-Equal $plan.stateFile 'C:\ProgramData\Employ26\Runtime\state\health.json'
   Assert-Equal ($plan.checks -join ',') 'postgresql,apiHealth,apiRegistry,webWorkbench,webRegistry,localListeners'
+  $healthSource=Get-Content -LiteralPath (Join-Path $internal 'Test-V03Health.ps1') -Raw
+  Assert-False ($healthSource -match '8010/health')
+  Assert-Match $healthSource 'openapi\.json'
  }
 
  It 'records unhealthy local services without starting recovery' {
   $script=Join-Path $internal 'Test-V03Health.ps1'
   $command=Get-Command -Name $script -ErrorAction Stop
   Assert-True $command.Parameters.ContainsKey('RequestTimeoutSeconds')
+  Assert-True $command.Parameters.ContainsKey('ApiPort')
+  Assert-True $command.Parameters.ContainsKey('WebPort')
+  Assert-True $command.Parameters.ContainsKey('DatabasePort')
   $testRoot=Join-Path ([IO.Path]::GetTempPath()) ('Employ26HealthTest-'+[guid]::NewGuid().ToString('N'))
   try {
-   $json=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -RuntimeRoot $testRoot -RequestTimeoutSeconds 1
+   $json=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -RuntimeRoot $testRoot -RequestTimeoutSeconds 1 -ApiPort 59991 -WebPort 59992 -DatabasePort 59993
    if($LASTEXITCODE -ne 0){throw "health execution failed with exit $LASTEXITCODE"}
    $result=$json | Out-String | ConvertFrom-Json
    Assert-False $result.healthy

@@ -2,6 +2,12 @@ param(
     [string]$RuntimeRoot = 'C:\ProgramData\Employ26\Runtime',
     [ValidateRange(1, 60)]
     [int]$RequestTimeoutSeconds = 5,
+    [ValidateRange(1, 65535)]
+    [int]$ApiPort = 8010,
+    [ValidateRange(1, 65535)]
+    [int]$WebPort = 8765,
+    [ValidateRange(1, 65535)]
+    [int]$DatabasePort = 5432,
     [switch]$PlanOnly
 )
 
@@ -37,17 +43,17 @@ function Test-Http([string]$Uri, [string]$RequiredPattern) {
 }
 
 $listeners = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object {
-    $_.LocalAddress -in @('127.0.0.1', '::1') -and $_.LocalPort -in @(5432, 8010, 8765)
+    $_.LocalAddress -in @('127.0.0.1', '::1') -and $_.LocalPort -in @($DatabasePort, $ApiPort, $WebPort)
 })
 $listenerPorts = @($listeners | Select-Object -ExpandProperty LocalPort -Unique | Sort-Object)
-$requiredLocalPorts = @(8010, 8765)
+$requiredLocalPorts = @($ApiPort, $WebPort)
 $missingLocalPorts = @($requiredLocalPorts | Where-Object { $_ -notin $listenerPorts })
 $checks = [ordered]@{
-    postgresql = [ordered]@{ healthy = (5432 -in $listenerPorts); address = '127.0.0.1'; port = 5432 }
-    apiHealth = Test-Http 'http://127.0.0.1:8010/health' 'ok|healthy'
-    apiRegistry = Test-Http 'http://127.0.0.1:8010/api/research/registry' 'research-registry-2026-08-11-v2'
-    webWorkbench = Test-Http 'http://127.0.0.1:8765/workbench' '<html|<!DOCTYPE'
-    webRegistry = Test-Http 'http://127.0.0.1:8765/api/research/registry' 'research-registry-2026-08-11-v2'
+    postgresql = [ordered]@{ healthy = ($DatabasePort -in $listenerPorts); address = '127.0.0.1'; port = $DatabasePort }
+    apiHealth = Test-Http "http://127.0.0.1:$ApiPort/openapi.json" '"openapi"'
+    apiRegistry = Test-Http "http://127.0.0.1:$ApiPort/api/research/registry" 'research-registry-2026-08-11-v2'
+    webWorkbench = Test-Http "http://127.0.0.1:$WebPort/workbench" '<html|<!DOCTYPE'
+    webRegistry = Test-Http "http://127.0.0.1:$WebPort/api/research/registry" 'research-registry-2026-08-11-v2'
     localListeners = [ordered]@{ healthy = ($missingLocalPorts.Count -eq 0); ports = $listenerPorts; missing = $missingLocalPorts }
 }
 $result = [ordered]@{
