@@ -43,7 +43,7 @@ export type DashboardSort = "value" | "-value" | "label" | "-label" | "period" |
 export type DashboardChartSelection = "table" | "bar" | "line" | "map" | "stacked_bar";
 
 export interface CanonicalPeriod {
-  kind: "month" | "quarter" | "year" | "custom";
+  kind: "month" | "quarter" | "half-year" | "year" | "custom";
   start: string;
   end: string;
 }
