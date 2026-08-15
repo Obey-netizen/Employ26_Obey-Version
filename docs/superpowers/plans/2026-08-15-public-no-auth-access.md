@@ -18,11 +18,81 @@
 - 不重启 Windows 或 VPS，不修改 SSH 密码登录策略。
 - 保留 Caddy HTTPS、安全响应头和 `127.0.0.1:2019` 管理端点。
 - 保留 8010、8765、28765 回环监听；公网仅允许 80、443、23421。
+- 部署模式必须为 `public-no-auth`；界面不得声称 Caddy 外层认证仍已启用。
 - 每个配置行为变化使用红灯→绿灯 TDD，并形成聚焦中文 Conventional Commit。
 
 ---
 
-### Task 1: 以 TDD 修改无认证 Caddy 资产
+### Task 1: 以 TDD 校准公开部署模式和界面状态
+
+**Files:**
+- Modify: `deploy/windows/tests/Config.Tests.ps1`
+- Modify: `deploy/windows/tests/ScriptContract.Tests.ps1`
+- Modify: `deploy/windows/config/deployment.example.json`
+- Modify: `deploy/windows/modules/Employ26.Deployment/Employ26.Deployment.psm1`
+- Modify: `deploy/windows/internal/Start-V03Web.ps1`
+- Modify: `frontend/lib/deployment-copy.test.mjs`
+- Modify: `frontend/lib/deployment-copy.mjs`
+
+**Interfaces:**
+- Consumes: `deploymentMode` 配置和 `NEXT_PUBLIC_EMPLOY26_DEPLOYMENT_MODE`。
+- Produces: 唯一模式 `public-no-auth` 及不声称存在外层认证的中文状态文案。
+
+- [ ] **Step 1: 写配置和前端文案红灯测试**
+
+配置契约期望 `deploymentMode=public-no-auth`，Web 启动计划期望同一值。前端测试新增：
+
+```javascript
+test("public no-auth mode states unrestricted public access", () => {
+  const copy = getDeploymentCopy("public-no-auth");
+  assert.equal(copy.bannerTitle, "公网公开试运行 · 无需账户名和密码");
+  assert.match(copy.bannerDetail, /任何互联网用户/);
+  assert.match(copy.authTitle, /应用内身份认证未启用/);
+  assert.doesNotMatch(JSON.stringify(copy), /外层认证已启用|公网受保护/);
+});
+```
+
+- [ ] **Step 2: 运行测试并确认红灯**
+
+```powershell
+.\deploy\windows\tests\Invoke-All.ps1
+Set-Location frontend
+npm run test:deployment
+```
+
+预期：失败，因为当前模式仍为 `protected-public-ip` 且文案声称外层认证已启用。
+
+- [ ] **Step 3: 实现最小公开模式和准确文案**
+
+把配置、校验器和 `Start-V03Web.ps1` 的模式改为 `public-no-auth`。在 `deployment-copy.mjs` 增加同名模式，标题为“公网公开试运行 · 无需账户名和密码”，详情明确任何互联网用户均可访问当前公开页面和只读 API，应用内身份认证未启用。
+
+- [ ] **Step 4: 运行测试、静态检查和生产构建**
+
+```powershell
+.\deploy\windows\tests\Invoke-All.ps1
+Set-Location frontend
+npm run test:deployment
+node node_modules\typescript\bin\tsc --noEmit
+npm run lint
+$env:NEXT_PUBLIC_EMPLOY26_DEPLOYMENT_MODE='public-no-auth'
+$env:DASHBOARD_API_ORIGIN='http://127.0.0.1:8010'
+npm run build -- --webpack
+Remove-Item Env:NEXT_PUBLIC_EMPLOY26_DEPLOYMENT_MODE,Env:DASHBOARD_API_ORIGIN
+```
+
+预期：所有检查退出 0，Webpack 生产构建成功。
+
+- [ ] **Step 5: 提交部署模式变更**
+
+```powershell
+git add deploy/windows frontend/lib
+git diff --cached --check
+git commit -m "feat(OPS-003): 标明公网免认证访问状态"
+```
+
+---
+
+### Task 2: 以 TDD 修改无认证 Caddy 资产
 
 **Files:**
 - Modify: `deploy/windows/tests/test_linux_assets.py`
@@ -96,7 +166,7 @@ git commit -m "feat(SEC-003): 暂停双域名入口用户验证"
 
 ---
 
-### Task 2: 安全热重载 VPS 无认证配置
+### Task 3: 安全热重载 VPS 无认证配置
 
 **Files/state:**
 - Upload: 两个 Linux 资产到 VPS 唯一临时目录。
@@ -104,7 +174,7 @@ git commit -m "feat(SEC-003): 暂停双域名入口用户验证"
 - Modify: `/etc/caddy/Caddyfile` 和 `/usr/local/lib/employ26-deploy` 中对应资产。
 
 **Interfaces:**
-- Consumes: Task 1 无参数 `--render-caddy`。
+- Consumes: Task 2 无参数 `--render-caddy` 和 Task 1 的 `public-no-auth` 生产构建。
 - Produces: Caddy active，两个域名无凭据访问三个固定路径均为 200。
 
 - [ ] **Step 1: 记录变更前状态和 401 基线**
@@ -146,21 +216,27 @@ reload 失败时立即恢复 `$backup`，执行 `caddy validate` 和 `systemctl 
 
 仅删除本次 UUID 临时目录与候选文件；保留 `$backup` 和本机凭据文件。
 
+- [ ] **Step 5: 只重启本项目 Web 任务**
+
+执行 `Stop-ScheduledTask -TaskName 'Employ26-v0.3-Web'`，确认 8765 旧监听退出，再执行 `Start-ScheduledTask`。等待 8765 回环监听和 `/workbench` 200；不得停止 API、WebTunnel 或 PostgreSQL。
+
 ---
 
-### Task 3: 验证公开访问和剩余安全边界
+### Task 4: 验证公开访问和剩余安全边界
 
 **Files/state:**
 - Read: 本机计划任务、健康文件、监听器和临时单主机路由。
 - Read: VPS Caddy、隧道监听器、证书、备份和日志。
 
 **Interfaces:**
-- Consumes: Task 2 在线配置。
+- Consumes: Task 3 在线配置。
 - Produces: DEPLOY-003 无凭据 200 矩阵和回滚可用性证据。
 
 - [ ] **Step 1: 验证六个无凭据 HTTPS 请求**
 
 对两个 Punycode 域名分别请求 `/`、`/workbench`、`/api/research/registry`，不传 Authorization、Cookie、用户名或密码。期望全部 200；页面包含 HTML，注册表包含 `research-registry-2026-08-11-v2`。
+
+同时确认 HTML 包含“无需账户名和密码”或等价的 `public-no-auth` 当前状态，不包含“Caddy 外层认证已启用”或“公网受保护试运行”。
 
 - [ ] **Step 2: 验证 HTTP、TLS 和响应头**
 
@@ -180,14 +256,14 @@ reload 失败时立即恢复 `$backup`，执行 `caddy validate` 和 `systemctl 
 
 ---
 
-### Task 4: 更新部署事实和运维交接
+### Task 5: 更新部署事实和运维交接
 
 **Files:**
 - Modify: `docs/verification/2026-08-15_NEW-VPS-DUAL-DOMAIN-DEPLOYMENT.md`
 - Modify: `docs/operations/2026-08-15-new-vps-dual-domain-runbook.md`
 
 **Interfaces:**
-- Consumes: Task 3 实测结果。
+- Consumes: Task 4 实测结果。
 - Produces: 当前无认证状态、停用回滚凭据和恢复步骤的权威记录。
 
 - [ ] **Step 1: 更新验证记录**
@@ -207,7 +283,7 @@ D:\Conda\python.exe deploy\windows\tests\test_linux_assets.py
 git status --short --branch
 ```
 
-同时重新运行 Task 3 的实时无凭据 200 验证。预期只保留五个既有未跟踪诊断文件。
+同时重新运行 Task 4 的实时无凭据 200 验证。预期只保留五个既有未跟踪诊断文件。
 
 - [ ] **Step 4: 提交文档**
 
