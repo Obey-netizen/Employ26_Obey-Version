@@ -110,6 +110,9 @@ Describe 'Employ26 scheduled task installation behavior' {
   Assert-Equal (@($plan.tasks | Where-Object {$_.name -ne 'Employ26-v0.3-Health' -and $_.actionArguments -notmatch '-Foreground'}).Count) 0
   $health=$plan.tasks | Where-Object {$_.name -eq 'Employ26-v0.3-Health'}
   Assert-False ($health.actionArguments -match '-Foreground')
+  $installerSource=Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\Install-V03Tasks.ps1') -Raw
+  Assert-Match $installerSource 'New-ScheduledTaskTrigger -Once .* -RepetitionInterval '
+  Assert-False ($installerSource -match '\$plan \+ @\{ planOnly')
  }
 
  It 'marks an unexpected existing task owner unsafe' {

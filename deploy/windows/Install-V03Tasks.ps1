@@ -112,10 +112,7 @@ foreach ($spec in $specs) {
     $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$($spec.script)`"$foregroundArgument"
     $action = New-ScheduledTaskAction -Execute $powerShell -Argument $arguments -WorkingDirectory $repoRoot
     if ($spec.kind -eq 'health') {
-        $trigger = New-ScheduledTaskTrigger -Daily -At '00:00'
-        $trigger.Repetition.Interval = 'PT1M'
-        $trigger.Repetition.Duration = 'P1D'
-        $trigger.Repetition.StopAtDurationEnd = $false
+        $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1) -RepetitionDuration (New-TimeSpan -Days 3650)
     } else {
         $trigger = New-ScheduledTaskTrigger -AtStartup
         $trigger.Delay = $spec.delay
@@ -123,4 +120,6 @@ foreach ($spec in $specs) {
     Register-ScheduledTask -TaskName $spec.name -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
 }
 
-$plan + @{ planOnly = $false; appliedAt = [DateTimeOffset]::UtcNow.ToString('o') } | ConvertTo-Json -Depth 8
+$plan['planOnly'] = $false
+$plan['appliedAt'] = [DateTimeOffset]::UtcNow.ToString('o')
+$plan | ConvertTo-Json -Depth 8
