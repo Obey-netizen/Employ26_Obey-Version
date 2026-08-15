@@ -1,0 +1,21 @@
+xn--xkrsa875bzrciye600f.monster, xn--xkrsa0ti6rf4cf98d.monster {
+    encode zstd gzip
+
+    basic_auth {
+        employ26 __EMPLOY26_BASIC_AUTH_HASH__
+    }
+
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy no-referrer
+        X-Robots-Tag "noindex, nofollow, noarchive"
+    }
+
+    reverse_proxy 127.0.0.1:28765 {
+        transport http {
+            dial_timeout 5s
+            response_header_timeout 60s
+        }
+    }
+}
