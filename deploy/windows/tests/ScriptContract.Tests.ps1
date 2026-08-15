@@ -25,7 +25,11 @@ Describe 'Employ26 local deployment script behavior' {
   Assert-Equal $plan.workingDirectory 'D:\PythonProjects\EmployDashboard-research-workbench-v0.3\backend'
   Assert-Match ($plan.arguments -join ' ') '--host 127\.0\.0\.1 --port 8010'
   Assert-Match $plan.pidFile '^C:\\ProgramData\\Employ26\\Runtime\\pids\\v03-api\.pid$'
-  Assert-Match (Get-Content -LiteralPath (Join-Path $internal 'Start-V03Api.ps1') -Raw) 'Push-Location \$backendRoot'
+  Assert-Match $plan.wrapperLog '^C:\\ProgramData\\Employ26\\Runtime\\logs\\v03-api-wrapper\.err\.log$'
+  $apiSource=Get-Content -LiteralPath (Join-Path $internal 'Start-V03Api.ps1') -Raw
+  Assert-Match $apiSource 'Push-Location \$backendRoot'
+  Assert-False ($apiSource -match 'Get-Command python\.exe')
+  Assert-Match $apiSource "ErrorActionPreference = 'Continue'"
  }
 
  It 'plans the Web on loopback with the v0.3 API build origin' {
