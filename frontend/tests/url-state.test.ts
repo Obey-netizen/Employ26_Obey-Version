@@ -99,3 +99,20 @@ test("years 0001 through 0099 retain their calendar year in all URL period forms
     end: "0001-02-28",
   });
 });
+
+test("year 0000 is rejected in natural and custom URL period forms", () => {
+  for (const [kind, anchor] of [
+    ["year", "0000"],
+    ["half-year", "0000-H1"],
+    ["quarter", "0000-Q1"],
+    ["month", "0000-01"],
+  ]) {
+    const state = parseDataCenterUrl(`?board=trends&period_kind=${kind}&period_anchor=${anchor}`);
+    assert.equal(state.period, undefined);
+  }
+
+  const custom = parseDataCenterUrl(
+    "?board=detail&period_kind=custom&period_start=0000-01-01&period_end=0000-01-31",
+  );
+  assert.equal(custom.period, undefined);
+});

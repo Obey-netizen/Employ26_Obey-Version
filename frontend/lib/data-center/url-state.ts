@@ -203,6 +203,7 @@ function isChart(value: string): value is DashboardChartSelection {
 function isIsoDate(value: string | null): value is string {
   if (!value || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
+  if (year < 1 || year > 9999) return false;
   const parsed = utcDate(year, month - 1, day);
   return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
 }
