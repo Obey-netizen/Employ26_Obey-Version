@@ -1,5 +1,7 @@
 param(
     [string]$RuntimeRoot = 'C:\ProgramData\Employ26\Runtime',
+    [ValidateRange(1, 60)]
+    [int]$RequestTimeoutSeconds = 5,
     [switch]$PlanOnly
 )
 
@@ -12,6 +14,7 @@ $plan = [ordered]@{
     recoveryEnabled = $false
     runtimeRoot = $RuntimeRoot
     stateFile = $stateFile
+    requestTimeoutSeconds = $RequestTimeoutSeconds
     checks = $checkNames
 }
 
@@ -22,7 +25,7 @@ if ($PlanOnly) {
 
 function Test-Http([string]$Uri, [string]$RequiredPattern) {
     try {
-        $response = Invoke-WebRequest -UseBasicParsing -Uri $Uri -TimeoutSec 5
+        $response = Invoke-WebRequest -UseBasicParsing -Uri $Uri -TimeoutSec $RequestTimeoutSeconds
         return [ordered]@{
             healthy = ($response.StatusCode -eq 200 -and $response.Content -match $RequiredPattern)
             statusCode = [int]$response.StatusCode

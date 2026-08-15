@@ -68,9 +68,11 @@ Describe 'Employ26 local deployment script behavior' {
 
  It 'records unhealthy local services without starting recovery' {
   $script=Join-Path $internal 'Test-V03Health.ps1'
+  $command=Get-Command -Name $script -ErrorAction Stop
+  Assert-True $command.Parameters.ContainsKey('RequestTimeoutSeconds')
   $testRoot=Join-Path ([IO.Path]::GetTempPath()) ('Employ26HealthTest-'+[guid]::NewGuid().ToString('N'))
   try {
-   $json=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -RuntimeRoot $testRoot
+   $json=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -RuntimeRoot $testRoot -RequestTimeoutSeconds 1
    if($LASTEXITCODE -ne 0){throw "health execution failed with exit $LASTEXITCODE"}
    $result=$json | Out-String | ConvertFrom-Json
    Assert-False $result.healthy
@@ -83,6 +85,44 @@ Describe 'Employ26 local deployment script behavior' {
    Assert-Equal $saved.timestamp $result.timestamp
   } finally {
    if(Test-Path -LiteralPath $testRoot){Remove-Item -LiteralPath $testRoot -Recurse -Force}
+  }
+ }
+}
+
+Describe 'Employ26 scheduled task installation behavior' {
+ It 'plans exactly four owned tasks without changing task state' {
+  $script=Join-Path $PSScriptRoot '..\Install-V03Tasks.ps1'
+  $command=Get-Command -Name $script -ErrorAction Stop
+  Assert-True $command.Parameters.ContainsKey('PlanOnly')
+  $json=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -PlanOnly
+  if($LASTEXITCODE -ne 0){throw "task plan failed with exit $LASTEXITCODE"}
+  $plan=$json | Out-String | ConvertFrom-Json
+  Assert-True $plan.planOnly
+  Assert-Equal $plan.backupRoot 'C:\ProgramData\Employ26\Runtime\rollback\tasks'
+  Assert-Equal ($plan.tasks.name -join ',') 'Employ26-v0.3-API,Employ26-v0.3-Web,Employ26-v0.3-WebTunnel,Employ26-v0.3-Health'
+  Assert-Equal (@($plan.tasks | Where-Object {$_.principal -ne 'SYSTEM'}).Count) 0
+  Assert-Equal (@($plan.tasks | Where-Object {$_.actionScript -notlike 'D:\PythonProjects\EmployDashboard-research-workbench-v0.3\deploy\windows\*'}).Count) 0
+ }
+
+ It 'marks an unexpected existing task owner unsafe' {
+  $script=Join-Path $PSScriptRoot '..\Install-V03Tasks.ps1'
+  $inventoryPath=[IO.Path]::GetTempFileName()
+  try {
+   @{
+    'Employ26-v0.3-API'=@{
+     execute='C:\Windows\System32\cmd.exe'
+     arguments='/c unknown-service.cmd'
+     state='Ready'
+    }
+   } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $inventoryPath -Encoding UTF8
+   $json=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -PlanOnly -InventoryPath $inventoryPath
+   if($LASTEXITCODE -ne 0){throw "task inventory plan failed with exit $LASTEXITCODE"}
+   $plan=$json | Out-String | ConvertFrom-Json
+   $api=$plan.tasks | Where-Object {$_.name -eq 'Employ26-v0.3-API'}
+   Assert-False $api.safeToApply
+   Assert-Match $api.reason 'unexpected owner'
+  } finally {
+   Remove-Item -LiteralPath $inventoryPath -Force -ErrorAction SilentlyContinue
   }
  }
 }
