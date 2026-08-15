@@ -42,3 +42,29 @@ test("starting a newer request preserves the previous result while loading", () 
   assert.equal(next.status, "loading");
   assert.equal(next.result?.rows[0].label, "广州市");
 });
+
+test("a stale failure cannot replace a newer successful result", () => {
+  const started = reduceQueryState(
+    {
+      requestId: "a",
+      status: "success" as const,
+      result: { rows: [{ label: "深圳市", value: 1 }] },
+    },
+    { type: "request-started", requestId: "b" },
+  );
+  const succeeded = reduceQueryState(started, {
+    type: "request-succeeded",
+    requestId: "b",
+    result: { rows: [{ label: "广州市", value: 2 }] },
+  });
+  const afterStaleFailure = reduceQueryState(succeeded, {
+    type: "request-failed",
+    requestId: "a",
+    message: "旧请求网络中断",
+  });
+
+  assert.equal(afterStaleFailure.requestId, "b");
+  assert.equal(afterStaleFailure.status, "success");
+  assert.equal(afterStaleFailure.result?.rows[0].label, "广州市");
+  assert.equal(afterStaleFailure.error, undefined);
+});

@@ -48,7 +48,7 @@ export function reduceQueryState<TResult extends QueryResultPreview>(
     };
   }
 
-  if (state.status === "loading" && event.requestId !== state.requestId) {
+  if (event.requestId !== state.requestId) {
     return state;
   }
 

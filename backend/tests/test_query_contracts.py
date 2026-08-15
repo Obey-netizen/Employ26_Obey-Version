@@ -52,18 +52,33 @@ class DashboardQueryContractTests(unittest.TestCase):
         self.assertNotIn("data_fingerprint", payload)
         self.assertNotIn("internal_version", payload)
 
-    def test_result_rejects_physical_source_in_data_rows(self) -> None:
-        """Removing output-field protection must fail before a source can reach a browser."""
-        with self.assertRaises(ValidationError):
-            DashboardQueryResult(
-                rows=[{"label": "深圳市", "value": 1, "source_view": "public.mv_dash_jobs"}],
-                period={"kind": "month", "start": "2026-07-01", "end": "2026-07-31"},
-                page=1,
-                page_size=50,
-                total=1,
-                data_updated_at="2026-08-15T10:30:00Z",
-                correlation_id="cor-query-001",
-            )
+    def test_result_rejects_internal_metadata_from_every_public_data_collection(self) -> None:
+        """Removing metadata validation must fail before every browser-visible data path."""
+        internal_fields = {
+            "source_view": "public.mv_dash_jobs",
+            "cache_key": "query:jobs:2026-07",
+            "data_fingerprint": "sha256:secret",
+            "internal_version": "adapter-42",
+        }
+
+        for collection in ("rows", "chart_data", "table_data"):
+            for field, value in internal_fields.items():
+                with self.subTest(collection=collection, field=field):
+                    payload = {
+                        "rows": [],
+                        "chart_data": [],
+                        "table_data": [],
+                        "period": {"kind": "month", "start": "2026-07-01", "end": "2026-07-31"},
+                        "page": 1,
+                        "page_size": 50,
+                        "total": 1,
+                        "data_updated_at": "2026-08-15T10:30:00Z",
+                        "correlation_id": "cor-query-001",
+                    }
+                    payload[collection] = [{"label": "深圳市", "value": 1, field: value}]
+
+                    with self.assertRaises(ValidationError):
+                        DashboardQueryResult(**payload)
 
 
 if __name__ == "__main__":
