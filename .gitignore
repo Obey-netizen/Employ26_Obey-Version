@@ -5,6 +5,9 @@ frontend/out/
 frontend/.test-space/
 frontend/*.tsbuildinfo
 
+# Isolated local implementation worktrees
+.worktrees/
+
 # Python caches and local environments
 __pycache__/
 *.py[cod]
