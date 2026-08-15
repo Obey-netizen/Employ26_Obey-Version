@@ -13,16 +13,15 @@ JSON
 }
 
 render_caddy() {
-    local password_hash="${1:-}"
     if [[ ! -f "${TEMPLATE_PATH}" ]]; then
         printf 'Missing Caddy template: %s\n' "${TEMPLATE_PATH}" >&2
         exit 2
     fi
-    if [[ ! "${password_hash}" =~ ^\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}$ ]]; then
-        printf 'The Caddy Basic Auth hash is not a valid bcrypt hash.\n' >&2
+    if [[ "$#" -ne 0 ]]; then
+        printf 'The public no-auth Caddy renderer accepts no arguments.\n' >&2
         exit 2
     fi
-    sed "s|__EMPLOY26_BASIC_AUTH_HASH__|${password_hash}|" "${TEMPLATE_PATH}"
+    cat "${TEMPLATE_PATH}"
 }
 
 assert_supported_host() {
@@ -92,13 +91,14 @@ case "${1:-}" in
         print_plan
         ;;
     --render-caddy)
-        render_caddy "${2:-}"
+        shift
+        render_caddy "$@"
         ;;
     --apply)
         apply_bootstrap
         ;;
     *)
-        printf 'Usage: %s --plan-json | --render-caddy BCRYPT_HASH | --apply\n' "$0" >&2
+        printf 'Usage: %s --plan-json | --render-caddy | --apply\n' "$0" >&2
         exit 2
         ;;
 esac

@@ -17,9 +17,6 @@ ADMIN_KEY = Path(r"C:\ProgramData\Employ26\SSH\admin_ed25519")
 KNOWN_HOSTS = Path(r"C:\ProgramData\Employ26\SSH\known_hosts")
 HOST = "207.56.8.8"
 PORT = 23421
-FIXTURE_HASH = "$2a$14$5Ft5wB9gX8b2VIPrT7JCqOmwYGfY20BtSnQIhwTLTkE9Zf30qnzcS"
-
-
 async def verify() -> None:
     if not BOOTSTRAP.is_file():
         raise AssertionError(f"missing bootstrap asset: {BOOTSTRAP}")
@@ -67,14 +64,15 @@ async def verify() -> None:
             }
 
             render_result = await conn.run(
-                f"cd {remote_root} && ./bootstrap-vps.sh --render-caddy '{FIXTURE_HASH}'",
+                f"cd {remote_root} && ./bootstrap-vps.sh --render-caddy",
                 check=True,
                 timeout=20,
             )
             rendered = render_result.stdout
+            assert "basic_auth" not in rendered
+            assert "$2a$" not in rendered
             assert "admin 127.0.0.1:2019" in rendered
             assert "xn--xkrsa875bzrciye600f.monster, xn--xkrsa0ti6rf4cf98d.monster" in rendered
-            assert f"employ26 {FIXTURE_HASH}" in rendered
             assert "reverse_proxy 127.0.0.1:28765" in rendered
             assert "X-Content-Type-Options nosniff" in rendered
             assert "X-Frame-Options DENY" in rendered
@@ -82,6 +80,12 @@ async def verify() -> None:
             assert 'X-Robots-Tag "noindex, nofollow, noarchive"' in rendered
             assert "__EMPLOY26_BASIC_AUTH_HASH__" not in rendered
             assert "0.0.0.0:28765" not in rendered
+            extra_argument = await conn.run(
+                f"cd {remote_root} && ./bootstrap-vps.sh --render-caddy unexpected",
+                check=False,
+                timeout=20,
+            )
+            assert extra_argument.exit_status == 2
         finally:
             await conn.run(f"rm -rf -- {remote_root}", check=True)
 

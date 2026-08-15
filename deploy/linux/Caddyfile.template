@@ -5,10 +5,6 @@
 xn--xkrsa875bzrciye600f.monster, xn--xkrsa0ti6rf4cf98d.monster {
     encode zstd gzip
 
-    basic_auth {
-        employ26 __EMPLOY26_BASIC_AUTH_HASH__
-    }
-
     header {
         X-Content-Type-Options nosniff
         X-Frame-Options DENY
