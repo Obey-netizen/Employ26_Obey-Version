@@ -1,3 +1,7 @@
+{
+    admin 127.0.0.1:2019
+}
+
 xn--xkrsa875bzrciye600f.monster, xn--xkrsa0ti6rf4cf98d.monster {
     encode zstd gzip
 

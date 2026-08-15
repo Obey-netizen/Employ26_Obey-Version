@@ -72,6 +72,7 @@ async def verify() -> None:
                 timeout=20,
             )
             rendered = render_result.stdout
+            assert "admin 127.0.0.1:2019" in rendered
             assert "xn--xkrsa875bzrciye600f.monster, xn--xkrsa0ti6rf4cf98d.monster" in rendered
             assert f"employ26 {FIXTURE_HASH}" in rendered
             assert "reverse_proxy 127.0.0.1:28765" in rendered
