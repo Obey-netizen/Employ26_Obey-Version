@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getDeploymentCopy } from "./deployment-copy.mjs";
 
-test("protected public IP mode names outer protection without claiming app auth", () => {
-  const copy = getDeploymentCopy("protected-public-ip");
-  assert.equal(copy.bannerTitle, "公网受保护试运行 · 应用内身份认证尚未启用");
-  assert.match(copy.bannerDetail, /Caddy 外层认证/);
-  assert.match(copy.authDetail, /不是应用内账号或角色授权/);
-  assert.doesNotMatch(JSON.stringify(copy), /尚未部署|服务器真实闭环未验证|本地尚未连接核验/);
+test("public no-auth mode states unrestricted public access", () => {
+  const copy = getDeploymentCopy("public-no-auth");
+  assert.equal(copy.bannerTitle, "公网公开试运行 · 无需账户名和密码");
+  assert.match(copy.bannerDetail, /任何互联网用户/);
+  assert.match(copy.authTitle, /应用内身份认证未启用/);
+  assert.doesNotMatch(JSON.stringify(copy), /外层认证已启用|公网受保护/);
 });
 
 test("unknown mode falls back to the conservative local-test wording", () => {

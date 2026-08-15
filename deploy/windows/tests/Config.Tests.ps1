@@ -7,6 +7,7 @@ function Load-Json { Get-Content -Raw $fixture | ConvertFrom-Json }
 Describe 'Employ26 deployment config contract' {
  It 'loads the valid new VPS dual-domain fixture' {
   $c=Import-Employ26Config -Path $fixture
+  Assert-Equal $c.deploymentMode 'public-no-auth'
   Assert-Equal $c.database.name 'Employ26'
   Assert-Equal $c.publicServer.address '207.56.8.8'
   Assert-Equal ([int]$c.publicServer.sshPort) 23421

@@ -14,7 +14,7 @@ function Assert-Employ26Config([object]$Config) {
   foreach($name in $Config.PSObject.Properties.Name){if($name -notin $allowed){throw "Unknown top-level property: $name"}}
   Find-Forbidden $Config
   if($Config.schemaVersion -ne 2){throw 'schemaVersion must be 2'}
-  if($Config.deploymentMode -ne 'protected-public-ip'){throw 'deploymentMode mismatch'}
+  if($Config.deploymentMode -ne 'public-no-auth'){throw 'deploymentMode mismatch'}
   if($Config.database.name -ne 'Employ26' -or $Config.database.address -ne '127.0.0.1' -or [int]$Config.database.port -ne 5432){throw 'Database config mismatch'}
   foreach($item in @($Config.businessServer.api,$Config.businessServer.web)){if($item.address -ne '127.0.0.1'){throw 'Business listener must use loopback'}}
   if([int]$Config.businessServer.api.port -ne 8010 -or [int]$Config.businessServer.web.port -ne 8765){throw 'Business port mismatch'}

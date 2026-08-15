@@ -7,18 +7,18 @@ const COPIES = {
     dataTitle: "Employ26 本地分析副本",
     versionTitle: "Employ26 v0.3 · local-test",
     authTitle: "应用内身份认证未启用",
-    authDetail: "当前只能验收界面边界，不能声称真实越权阻止"
+    authDetail: "当前只能验收界面边界，不能声称真实越权阻止",
   },
-  "protected-public-ip": {
-    mode: "protected-public-ip",
-    bannerTitle: "公网受保护试运行 · 应用内身份认证尚未启用",
-    bannerDetail: "当前入口使用受信任 HTTPS 与 Caddy 外层认证；应用内账号、角色授权和正式下载授权尚未启用",
+  "public-no-auth": {
+    mode: "public-no-auth",
+    bannerTitle: "公网公开试运行 · 无需账户名和密码",
+    bannerDetail: "任何互联网用户均可访问当前公开页面和只读 API；应用内账号、角色授权和正式下载授权尚未启用",
     queryTitle: "只读研究查询已通过服务器真实数据核验",
     dataTitle: "Employ26 只读分析副本",
-    versionTitle: "Employ26 v0.3 · protected-public-ip",
-    authTitle: "Caddy 外层认证已启用",
-    authDetail: "这不是应用内账号或角色授权；维护中心仍是实施状态说明，不是实时监控"
-  }
+    versionTitle: "Employ26 v0.3 · public-no-auth",
+    authTitle: "应用内身份认证未启用",
+    authDetail: "当前入口不要求账户名或密码；维护中心仍是实施状态说明，不是实时监控",
+  },
 };
 
 export function getDeploymentCopy(mode) {

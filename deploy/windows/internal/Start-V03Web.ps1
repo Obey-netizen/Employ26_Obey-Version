@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $address = '127.0.0.1'
 $apiOrigin = 'http://127.0.0.1:8010'
-$deploymentMode = 'protected-public-ip'
+$deploymentMode = 'public-no-auth'
 $frontendRoot = Join-Path $RepoRoot 'frontend'
 $node = (Get-Command node.exe -ErrorAction Stop).Source
 $next = Join-Path $frontendRoot 'node_modules\next\dist\bin\next'

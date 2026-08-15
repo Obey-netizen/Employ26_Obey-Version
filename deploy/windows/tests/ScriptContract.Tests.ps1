@@ -38,7 +38,7 @@ Describe 'Employ26 local deployment script behavior' {
   Assert-Equal $plan.address '127.0.0.1'
   Assert-Equal ([int]$plan.port) 8765
   Assert-Equal $plan.apiOrigin 'http://127.0.0.1:8010'
-  Assert-Equal $plan.deploymentMode 'protected-public-ip'
+  Assert-Equal $plan.deploymentMode 'public-no-auth'
   Assert-Equal $plan.runtimeRoot 'C:\ProgramData\Employ26\Runtime'
   Assert-True $plan.supportsForeground
   Assert-Match ($plan.arguments -join ' ') 'start -H 127\.0\.0\.1 -p 8765'

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "deploymentMode": "protected-public-ip",
+  "deploymentMode": "public-no-auth",
   "database": {
     "name": "Employ26",
     "address": "127.0.0.1",
