@@ -9,6 +9,7 @@ param(
     [string]$KeyFile = 'C:\ProgramData\Employ26\SSH\tunnel_ed25519',
     [string]$KnownHosts = 'C:\ProgramData\Employ26\SSH\known_hosts',
     [string]$RuntimeRoot = 'C:\ProgramData\Employ26\Runtime',
+    [switch]$Foreground,
     [switch]$PlanOnly
 )
 
@@ -45,6 +46,7 @@ $plan = [ordered]@{
     keyFile = $KeyFile
     knownHosts = $KnownHosts
     runtimeRoot = $RuntimeRoot
+    supportsForeground = $true
     stdoutLog = Join-Path $logRoot 'webtunnel.out.log'
     stderrLog = Join-Path $logRoot 'webtunnel.err.log'
     pidFile = Join-Path $pidRoot 'webtunnel.pid'
@@ -60,6 +62,12 @@ if ($LocalAddress -ne '127.0.0.1' -or $LocalPort -ne 8765 -or $RemoteAddress -ne
 if (-not (Test-Path -LiteralPath $KeyFile -PathType Leaf)) { throw "Missing tunnel key: $KeyFile" }
 if (-not (Test-Path -LiteralPath $KnownHosts -PathType Leaf)) { throw "Missing known_hosts: $KnownHosts" }
 New-Item -ItemType Directory -Path $logRoot, $pidRoot -Force | Out-Null
+
+if ($Foreground) {
+    $PID | Set-Content -LiteralPath $plan.pidFile -Encoding ascii -NoNewline
+    & $ssh @arguments 1>> $plan.stdoutLog 2>> $plan.stderrLog
+    exit $LASTEXITCODE
+}
 
 $process = Start-Process -FilePath $ssh -ArgumentList $arguments -WindowStyle Hidden -RedirectStandardOutput $plan.stdoutLog -RedirectStandardError $plan.stderrLog -PassThru
 Start-Sleep -Seconds 5

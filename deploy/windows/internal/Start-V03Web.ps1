@@ -2,6 +2,7 @@ param(
     [string]$RepoRoot = 'D:\PythonProjects\EmployDashboard-research-workbench-v0.3',
     [string]$RuntimeRoot = 'C:\ProgramData\Employ26\Runtime',
     [int]$Port = 8765,
+    [switch]$Foreground,
     [switch]$PlanOnly
 )
 
@@ -25,6 +26,7 @@ $plan = [ordered]@{
     apiOrigin = $apiOrigin
     deploymentMode = $deploymentMode
     runtimeRoot = $RuntimeRoot
+    supportsForeground = $true
     stdoutLog = Join-Path $logRoot 'v03-web.out.log'
     stderrLog = Join-Path $logRoot 'v03-web.err.log'
     pidFile = Join-Path $pidRoot 'v03-web.pid'
@@ -43,6 +45,19 @@ $env:PORT = "$Port"
 $env:HOSTNAME = $address
 $env:DASHBOARD_API_ORIGIN = $apiOrigin
 $env:NEXT_PUBLIC_EMPLOY26_DEPLOYMENT_MODE = $deploymentMode
+
+if ($Foreground) {
+    $PID | Set-Content -LiteralPath $plan.pidFile -Encoding ascii -NoNewline
+    Push-Location $frontendRoot
+    try {
+        & $node @arguments 1>> $plan.stdoutLog 2>> $plan.stderrLog
+        $childExitCode = $LASTEXITCODE
+    }
+    finally {
+        Pop-Location
+    }
+    exit $childExitCode
+}
 
 $process = Start-Process -FilePath $node -ArgumentList $arguments -WorkingDirectory $frontendRoot -WindowStyle Hidden -RedirectStandardOutput $plan.stdoutLog -RedirectStandardError $plan.stderrLog -PassThru
 Start-Sleep -Seconds 5

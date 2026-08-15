@@ -2,6 +2,7 @@ param(
     [string]$RepoRoot = 'D:\PythonProjects\EmployDashboard-research-workbench-v0.3',
     [string]$RuntimeRoot = 'C:\ProgramData\Employ26\Runtime',
     [int]$Port = 8010,
+    [switch]$Foreground,
     [switch]$PlanOnly
 )
 
@@ -20,6 +21,7 @@ $plan = [ordered]@{
     address = $address
     port = $Port
     runtimeRoot = $RuntimeRoot
+    supportsForeground = $true
     stdoutLog = Join-Path $logRoot 'v03-api.out.log'
     stderrLog = Join-Path $logRoot 'v03-api.err.log'
     pidFile = Join-Path $pidRoot 'v03-api.pid'
@@ -42,6 +44,19 @@ $env:EMPLOYDATA_PG_PORT = '5432'
 $env:EMPLOYDATA_PG_DBNAME = 'Employ26'
 $env:EMPLOYDATA_PG_USER = 'postgres'
 $env:EMPLOYDATA_PG_PASSWORD = ''
+
+if ($Foreground) {
+    $PID | Set-Content -LiteralPath $plan.pidFile -Encoding ascii -NoNewline
+    Push-Location $backendRoot
+    try {
+        & $python @arguments 1>> $plan.stdoutLog 2>> $plan.stderrLog
+        $childExitCode = $LASTEXITCODE
+    }
+    finally {
+        Pop-Location
+    }
+    exit $childExitCode
+}
 
 $process = Start-Process -FilePath $python -ArgumentList $arguments -WorkingDirectory $backendRoot -WindowStyle Hidden -RedirectStandardOutput $plan.stdoutLog -RedirectStandardError $plan.stderrLog -PassThru
 Start-Sleep -Seconds 5

@@ -21,9 +21,11 @@ Describe 'Employ26 local deployment script behavior' {
   Assert-Equal $plan.address '127.0.0.1'
   Assert-Equal ([int]$plan.port) 8010
   Assert-Equal $plan.runtimeRoot 'C:\ProgramData\Employ26\Runtime'
+  Assert-True $plan.supportsForeground
   Assert-Equal $plan.workingDirectory 'D:\PythonProjects\EmployDashboard-research-workbench-v0.3\backend'
   Assert-Match ($plan.arguments -join ' ') '--host 127\.0\.0\.1 --port 8010'
   Assert-Match $plan.pidFile '^C:\\ProgramData\\Employ26\\Runtime\\pids\\v03-api\.pid$'
+  Assert-Match (Get-Content -LiteralPath (Join-Path $internal 'Start-V03Api.ps1') -Raw) 'Push-Location \$backendRoot'
  }
 
  It 'plans the Web on loopback with the v0.3 API build origin' {
@@ -34,8 +36,10 @@ Describe 'Employ26 local deployment script behavior' {
   Assert-Equal $plan.apiOrigin 'http://127.0.0.1:8010'
   Assert-Equal $plan.deploymentMode 'protected-public-ip'
   Assert-Equal $plan.runtimeRoot 'C:\ProgramData\Employ26\Runtime'
+  Assert-True $plan.supportsForeground
   Assert-Match ($plan.arguments -join ' ') 'start -H 127\.0\.0\.1 -p 8765'
   Assert-Match $plan.pidFile '^C:\\ProgramData\\Employ26\\Runtime\\pids\\v03-web\.pid$'
+  Assert-Match (Get-Content -LiteralPath (Join-Path $internal 'Start-V03Web.ps1') -Raw) 'Push-Location \$frontendRoot'
  }
 
  It 'plans the restricted reverse tunnel to the new VPS' {
@@ -50,6 +54,7 @@ Describe 'Employ26 local deployment script behavior' {
   Assert-Equal ([int]$plan.localPort) 8765
   Assert-Equal $plan.keyFile 'C:\ProgramData\Employ26\SSH\tunnel_ed25519'
   Assert-Equal $plan.knownHosts 'C:\ProgramData\Employ26\SSH\known_hosts'
+  Assert-True $plan.supportsForeground
   $args=$plan.arguments -join ' '
   Assert-Match $args '-p 23421'
   Assert-Match $args 'BatchMode=yes'
@@ -102,6 +107,9 @@ Describe 'Employ26 scheduled task installation behavior' {
   Assert-Equal ($plan.tasks.name -join ',') 'Employ26-v0.3-API,Employ26-v0.3-Web,Employ26-v0.3-WebTunnel,Employ26-v0.3-Health'
   Assert-Equal (@($plan.tasks | Where-Object {$_.principal -ne 'SYSTEM'}).Count) 0
   Assert-Equal (@($plan.tasks | Where-Object {$_.actionScript -notlike 'D:\PythonProjects\EmployDashboard-research-workbench-v0.3\deploy\windows\*'}).Count) 0
+  Assert-Equal (@($plan.tasks | Where-Object {$_.name -ne 'Employ26-v0.3-Health' -and $_.actionArguments -notmatch '-Foreground'}).Count) 0
+  $health=$plan.tasks | Where-Object {$_.name -eq 'Employ26-v0.3-Health'}
+  Assert-False ($health.actionArguments -match '-Foreground')
  }
 
  It 'marks an unexpected existing task owner unsafe' {

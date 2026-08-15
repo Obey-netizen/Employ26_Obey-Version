@@ -52,6 +52,8 @@ $taskPlans = foreach ($spec in $specs) {
         $safe = ($isPowerShell -and $ownsScript)
         $reason = if ($safe) { 'existing task owner matches' } else { 'unexpected owner or action' }
     }
+    $foregroundArgument = if ($spec.kind -eq 'health') { '' } else { ' -Foreground' }
+    $actionArguments = "-NoProfile -ExecutionPolicy Bypass -File `"$($spec.script)`"$foregroundArgument"
     [ordered]@{
         name = $spec.name
         principal = 'SYSTEM'
@@ -59,6 +61,7 @@ $taskPlans = foreach ($spec in $specs) {
         delay = $spec.delay
         actionExecutable = $powerShell
         actionScript = $spec.script
+        actionArguments = $actionArguments
         currentState = if ($null -eq $current) { 'Missing' } else { $current.state }
         currentExecutable = if ($null -eq $current) { $null } else { $current.execute }
         currentArguments = if ($null -eq $current) { $null } else { $current.arguments }
@@ -105,7 +108,8 @@ $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccou
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5) -ExecutionTimeLimit ([TimeSpan]::Zero)
 
 foreach ($spec in $specs) {
-    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$($spec.script)`""
+    $foregroundArgument = if ($spec.kind -eq 'health') { '' } else { ' -Foreground' }
+    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$($spec.script)`"$foregroundArgument"
     $action = New-ScheduledTaskAction -Execute $powerShell -Argument $arguments -WorkingDirectory $repoRoot
     if ($spec.kind -eq 'health') {
         $trigger = New-ScheduledTaskTrigger -Daily -At '00:00'
