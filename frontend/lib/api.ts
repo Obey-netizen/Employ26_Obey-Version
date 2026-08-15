@@ -26,6 +26,68 @@ export interface DistributionItem {
   value: number;
 }
 
+// —— 数据中心公共查询契约 ——
+// 这些结构可以通过浏览器传输；SQL、物理数据源、缓存键、指纹和内部版本只留在服务端。
+export type DashboardBoardId =
+  | "jobs"
+  | "occupations"
+  | "skills"
+  | "major"
+  | "annotations"
+  | "trends"
+  | "detail"
+  | "dictionary";
+
+export type DashboardSort = "value" | "-value" | "label" | "-label" | "period" | "-period";
+
+export type DashboardChartSelection = "table" | "bar" | "line" | "map" | "stacked_bar";
+
+export interface CanonicalPeriod {
+  kind: "month" | "quarter" | "year" | "custom";
+  start: string;
+  end: string;
+}
+
+export interface AppliedFilter {
+  field: string;
+  label: string;
+  values: string[];
+}
+
+export interface DashboardQueryRequest {
+  board_id: DashboardBoardId;
+  metric_id: string;
+  period?: CanonicalPeriod | null;
+  filters: AppliedFilter[];
+  group_by?: string | null;
+  sort: DashboardSort;
+  page: number;
+  page_size: number;
+  chart_selection: DashboardChartSelection[];
+}
+
+export type DashboardQueryRow = Record<string, string | number | boolean | null>;
+
+export interface DashboardQueryResult {
+  rows: DashboardQueryRow[];
+  period: CanonicalPeriod;
+  filters: AppliedFilter[];
+  page: number;
+  page_size: number;
+  total: number;
+  data_updated_at: string;
+  chart_data: DashboardQueryRow[];
+  table_data: DashboardQueryRow[];
+  correlation_id: string;
+}
+
+export interface QueryError {
+  code: "invalid_request" | "unsupported_capability" | "no_results" | "busy" | "timeout" | "query_failed";
+  message: string;
+  correlation_id: string;
+  retryable: boolean;
+}
+
 export interface DistributionsResponse {
   platform: DistributionItem[];
   city_top15: DistributionItem[];
