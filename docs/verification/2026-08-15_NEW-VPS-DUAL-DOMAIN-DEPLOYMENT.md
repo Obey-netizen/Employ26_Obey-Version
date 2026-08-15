@@ -2,24 +2,24 @@
 
 日期：2026-08-15（Asia/Shanghai）
 
-决策：DEPLOY-002
+决策：DEPLOY-002；当前访问状态由 DEPLOY-003 取代
 
 分支：`feat/research-workbench-v1`
 
 ## 结论
 
-当前项目已通过受保护的公网 HTTPS 入口运行：
+当前项目已通过公开免认证的公网 HTTPS 入口运行：
 
 - `https://华南师范大学.monster/`
 - `https://华南原神大学.monster/`
 
-两个入口均由 Caddy 执行外层 Basic Auth，未认证请求不能到达 Next.js/FastAPI。应用身份认证仍未实现，因此本部署只属于“有外层访问保护的测试运行环境”。
+根据用户批准的 DEPLOY-003，两个入口已暂停 Caddy Basic Auth，任何互联网用户均无需账户名或密码即可访问当前公开页面和只读 API。应用身份认证仍未实现，不得把当前入口描述为有访问保护的环境。
 
 ## 实际架构
 
 ```text
 公网 80/443
-  -> Ubuntu Caddy + Basic Auth
+  -> Ubuntu Caddy（公开免认证）
   -> VPS 127.0.0.1:28765
   -> 受限反向 SSH 隧道
   -> Windows 127.0.0.1:8765 Next.js
@@ -104,10 +104,9 @@ transaction_read_only=on
 
 ## HTTP 验证矩阵
 
-两个域名的 `/`、`/workbench`、`/api/research/registry` 均满足：
+DEPLOY-002 的“未认证 401、认证后 200”是历史验证结果，已被 DEPLOY-003 取代。当前两个域名的 `/`、`/workbench`、`/api/research/registry` 均满足：
 
-- 未认证：401；
-- 已认证：200；
+- 不发送账户名、密码、Authorization 或 Cookie：200；
 - 注册表内容包含 `research-registry-2026-08-11-v2`；
 - 页面内容为真实 HTML；
 - `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`、`X-Robots-Tag: noindex, nofollow, noarchive` 均存在；
@@ -127,13 +126,27 @@ transaction_read_only=on
 - ESLint：通过；
 - 本次运行所用 Next.js 16.2.9 Webpack 生产构建：部署启动前已通过，共 21 条路由。
 
-## 凭据交付
+## 停用的回滚凭据
 
-Basic Auth 用户名为 `employ26`。随机密码仅保存在当前管理员可读文件：
+旧 Basic Auth 凭据已停用，不参与当前访问。用户批准暂时保留以下文件作为快速回滚材料：
 
 `C:\Users\Administrator\AppData\Local\Employ26\credentials\public-basic-auth.txt`
 
-ACL 实测只有 `WIN-CDI9LOJ3C9O\Administrator: FullControl`。文件不在 Git 中，文档不记录密码内容。用户把凭据保存到密码管理器并确认后，方可删除该交付文件。
+ACL 实测只有 `WIN-CDI9LOJ3C9O\Administrator: FullControl`。本次变更只检查文件存在性和 ACL，没有读取或输出密码内容。文件不在 Git 中，当前 Caddyfile 也不引用该凭据或其哈希。
+
+## DEPLOY-003 公开免认证切换
+
+2026-08-15 12:34–12:42（UTC+8）完成：
+
+- 部署模式从 `protected-public-ip` 改为 `public-no-auth`；页面显示“公网公开试运行 · 无需账户名和密码”，不再声称 Caddy 外层认证已启用。
+- 当前 `/etc/caddy/Caddyfile` 的 `basic_auth` 和 bcrypt 哈希计数均为 0。
+- 切换前配置备份为 `/etc/caddy/Caddyfile.before-public-no-auth-20260815T043459Z.bak`；备份通过 `caddy validate`，仍含原认证块。
+- Caddy 使用 `systemctl reload` 热重载，服务持续 active；没有重启 Caddy 进程、VPS 或 Windows。
+- 两个域名 × `/`、`/workbench`、`/api/research/registry` 共 6 个无凭据 HTTPS 请求全部返回 200。
+- 页面为真实 HTML，注册表包含 `research-registry-2026-08-11-v2`，四项安全响应头全部保留，HTTP 继续 308 跳转 HTTPS。
+- 外部端口核查：80、443、23421 可达；28765、8010、8765 不可达。
+- 本机 API、Web、WebTunnel 为 Running，健康文件为 healthy；应用数据库连接复验为 `Employ26/on/on`。
+- 切换验收时发现一条早于本次 reload 的 WebTunnel 断线：本机任务已退出，而 VPS 遗留 `employ26-tunnel` sshd 会话占用 28765，导致已有请求 504。经 PID、账户、命令和监听端口四项核验后，只终止该残留会话并启动既有 WebTunnel 任务；新会话 PID 48264、VPS 回环请求和公网请求均恢复 200。API、Web、PostgreSQL 和旧管理隧道未因此重启。
 
 ## 未执行与限制
 

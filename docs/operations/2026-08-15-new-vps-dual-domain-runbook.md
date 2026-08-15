@@ -1,13 +1,13 @@
 # Employ26 v0.3 新 VPS 双域名运维手册
 
-## 入口与保护
+## 公开入口
 
 - `https://华南师范大学.monster/`
 - `https://华南原神大学.monster/`
-- Basic Auth 用户名：`employ26`
-- 密码交付文件：`C:\Users\Administrator\AppData\Local\Employ26\credentials\public-basic-auth.txt`
+- 当前无需账户名或密码，任何互联网用户均可访问公开页面和只读 API。
+- 应用内身份认证仍未启用。
 
-应用本身尚未启用身份认证。不要移除 Caddy Basic Auth，也不要把 8010、8765 或 28765 改为公网监听。
+不要把 8010、8765 或 28765 改为公网监听。`X-Robots-Tag` 不能代替访问控制；如需恢复保护，应按本手册的回滚步骤明确恢复旧配置。
 
 ## 本机状态
 
@@ -92,14 +92,20 @@ journalctl -u caddy --since '24 hours ago' --no-pager
 
 不要手工复制证书或把 `/var/lib/caddy` 纳入 Git。
 
-## Basic Auth 轮换
+## 恢复旧 Basic Auth（仅快速回滚）
 
-1. 用密码学安全随机数生成至少 24 字符的新密码。
-2. 不把明文放入命令行、Git、任务参数或服务器配置。
-3. 通过 `caddy hash-password` 生成 bcrypt 哈希。
-4. 只把哈希写入 `/etc/caddy/Caddyfile`。
-5. 执行 `caddy validate`，再 reload。
-6. 验证两个域名未认证 401、已认证 200 后，更新本机受限交付文件。
+当前认证已停用。旧凭据文件仅作为回滚材料保留：
+
+`C:\Users\Administrator\AppData\Local\Employ26\credentials\public-basic-auth.txt`
+
+不要读取、输出、提交或删除该文件。需要恢复旧认证时：
+
+1. 选择并检查 `/etc/caddy/Caddyfile.before-public-no-auth-20260815T043459Z.bak`。
+2. 执行 `caddy validate --config <备份路径>`，确认通过且包含 `basic_auth`。
+3. 备份当前公开配置，再把已验证旧配置安装为 `/etc/caddy/Caddyfile`。
+4. 执行 `systemctl reload caddy`，不要重启主机。
+5. 验证未认证请求为 401，使用保留凭据后为 200。
+6. 同步把网页部署模式和状态文案恢复为准确的受保护状态，不能只恢复 Caddy 而保留“无需账户名和密码”提示。
 
 ## SSH 密钥轮换
 
