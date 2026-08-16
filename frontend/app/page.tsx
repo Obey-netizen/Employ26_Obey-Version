@@ -8,7 +8,7 @@ import {
   Layers3,
   ShieldCheck,
 } from "lucide-react";
-import { EnvironmentBanner } from "@/components/environment-banner";
+import { EnvironmentBanner } from "../components/environment-banner";
 
 const flow = ["构建研究", "核查证据", "固化快照", "配置导出"];
 
@@ -40,11 +40,11 @@ export default function LandingPage() {
               系统呈现事实、比较条件和质量限制，研究结论由负责人独立研判。
             </p>
             <div className="hero-actions">
-              <Link className="button button-primary" href="/workbench">
-                进入科研工作台 <ArrowRight aria-hidden="true" />
+              <Link className="button button-primary" href="/data">
+                进入数据中心 <ArrowRight aria-hidden="true" />
               </Link>
-              <Link className="text-link" href="/methodology">
-                先了解数据口径
+              <Link className="text-link" href="/research">
+                查看研究库
               </Link>
             </div>
           </div>
