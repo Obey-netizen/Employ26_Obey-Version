@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { appendAnalysisBlock, getResearch } from "@/lib/research-store";
-import type { AnalysisBlock } from "@/lib/analysis-block";
+import { getResearch } from "@/lib/research-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,13 +15,10 @@ export async function GET(_: Request, context: Context) {
 }
 
 export async function POST(request: Request, context: Context) {
-  const { id } = await context.params;
-  const block = (await request.json()) as AnalysisBlock;
-  if (block.kind !== "query-result" || !block.id || block.revision < 1) {
-    return NextResponse.json({ detail: "分析块必须来自已完成的公开查询结果" }, { status: 422 });
-  }
-  const research = await appendAnalysisBlock(id, block);
-  return research
-    ? NextResponse.json({ items: research.analysisBlocks }, { status: 201 })
-    : NextResponse.json({ detail: "研究不存在" }, { status: 404 });
+  void request;
+  void context;
+  return NextResponse.json(
+    { detail: "分析块写入等待服务端冻结来源接入，当前不接受浏览器提交的结果" },
+    { status: 503 },
+  );
 }
