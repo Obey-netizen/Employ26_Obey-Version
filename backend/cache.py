@@ -1,91 +1,75 @@
-"""进程内 TTL 缓存。
-
-为总览聚合结果提供「带过期时间 + 按键生产」缓存，避免每次请求都打库。
-不依赖外部缓存中间件，进程退出即清空。时钟可注入，便于测试。
-同一 key 并发缺失时只让一个线程执行 producer，其余线程复用结果，
-避免千万级聚合查询的惊群效应。
-"""
+"""兼容现有服务接口的本地版本化查询缓存。"""
 
 from __future__ import annotations
 
-import threading
 import time
 from typing import Any, Callable
 
+from query_cache import BusyQueryError, QueryCache
 
 class TTLCache:
-    """线程安全的 TTL 缓存，支持单飞（single-flight）去重。
-
-    Attributes:
-        ttl_seconds: 缓存项存活秒数。
-    """
+    """兼容旧 get_or_set 接口，底层委托给 QueryCache。"""
 
     def __init__(
-        self, ttl_seconds: int, clock: Callable[[], float] = time.monotonic
+        self,
+        ttl_seconds: int,
+        clock: Callable[[], float] = time.monotonic,
+        *,
+        data_version_provider: Callable[[], str] | None = None,
+        query_structure_version: str = "legacy-v1",
+        max_entries: int = 512,
+        max_bytes: int = 128 * 1024 * 1024,
+        interactive_limit: int = 4,
+        export_limit: int = 1,
+        prewarm_limit: int = 1,
     ) -> None:
-        """初始化缓存。
-
-        Args:
-            ttl_seconds: 每个缓存项的存活秒数。
-            clock: 取当前时间（秒）的回调，默认单调时钟，测试时可注入假时钟。
-        """
-        self._ttl = ttl_seconds
-        self._store: dict[str, tuple[float, Any]] = {}
-        self._lock = threading.Lock()
-        self._inflight: dict[str, threading.Event] = {}
-        self._clock = clock
+        self._legacy_ttl_seconds = ttl_seconds
+        self._query_cache = QueryCache(
+            data_version_provider=data_version_provider or (lambda: "bootstrap-local"),
+            query_structure_version=query_structure_version,
+            clock=clock,
+            max_entries=max_entries,
+            max_bytes=max_bytes,
+            interactive_limit=interactive_limit,
+            export_limit=export_limit,
+            prewarm_limit=prewarm_limit,
+        )
 
     def get_or_set(self, key: str, producer: Callable[[], Any]) -> Any:
-        """命中未过期缓存则返回；否则单飞执行 producer 并写入。
-
-        同一 key 并发缺失时，首个线程负责生产，其他线程在该 key 的
-        Event 上等待，生产完成后一起读取缓存。producer 抛出的异常会
-        原样传播给所有等待线程。
-
-        Args:
-            key: 缓存键。
-            producer: 缓存缺失时用于生产值的无参回调。
-
-        Returns:
-            Any: 缓存或新生产的值。
-        """
-        now = self._clock()
-        with self._lock:
-            hit = self._store.get(key)
-            if hit is not None and now - hit[0] < self._ttl:
-                return hit[1]
-            event = self._inflight.get(key)
-            if event is None:
-                event = threading.Event()
-                self._inflight[key] = event
-                owner = True
-            else:
-                owner = False
-
-        if not owner:
-            event.wait()
-            with self._lock:
-                hit = self._store.get(key)
-                if hit is not None and self._clock() - hit[0] < self._ttl:
-                    return hit[1]
-            # 如果生产失败，缓存仍为空；退化为再次尝试生产。
-            return self.get_or_set(key, producer)
-
         try:
-            value = producer()
-        except Exception:
-            with self._lock:
-                self._inflight.pop(key, None)
-            event.set()
+            return self._query_cache.get_or_compute(
+                self._build_versioned_key(key),
+                producer,
+                workload=self._workload_for(key),
+            )
+        except BusyQueryError as exc:
+            if exc.cached_value is not None:
+                return exc.cached_value
             raise
 
-        with self._lock:
-            self._store[key] = (self._clock(), value)
-            self._inflight.pop(key, None)
-        event.set()
-        return value
-
     def clear(self) -> None:
-        """清空所有缓存项。"""
-        with self._lock:
-            self._store.clear()
+        self._query_cache.clear()
+
+    def _build_versioned_key(self, key: str) -> str:
+        namespace = key.split(":", 1)[0]
+        return self._query_cache.build_versioned_key(
+            namespace=namespace,
+            category=self._category_for(key),
+            identity={"raw_key": key, "legacy_ttl_seconds": self._legacy_ttl_seconds},
+        )
+
+    @staticmethod
+    def _workload_for(key: str) -> str:
+        return "export" if key.startswith("export:") else "interactive"
+
+    @staticmethod
+    def _category_for(key: str) -> str:
+        if "filter-options" in key:
+            return "filter_options"
+        if key.startswith("detail:records"):
+            return "details"
+        if key.startswith("export:") or "export" in key:
+            return "exports"
+        if key.startswith("capability:") or key.startswith("research:registry"):
+            return "capabilities"
+        return "aggregates"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 import logging
 from contextlib import asynccontextmanager
 
@@ -10,6 +11,7 @@ from fastapi import FastAPI
 
 from cache import TTLCache
 from config import Settings, get_settings
+from data_version import DataVersion, DataVersionStore
 from routers import annotations
 from routers import detail
 from routers import dictionary
@@ -46,7 +48,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         FastAPI: 装配完成的应用实例。
     """
     settings = settings or get_settings()
-    cache = TTLCache(ttl_seconds=settings.cache_ttl_seconds)
+    data_versions = DataVersionStore(
+        DataVersion(
+            id=settings.published_data_version,
+            updated_at=datetime.now(timezone.utc),
+            status="published",
+        )
+    )
+    cache = TTLCache(
+        ttl_seconds=settings.cache_ttl_seconds,
+        data_version_provider=lambda: data_versions.current().id,
+        query_structure_version=settings.query_structure_version,
+        max_entries=settings.query_cache_max_entries,
+        max_bytes=settings.query_cache_max_bytes,
+        interactive_limit=settings.interactive_concurrency_limit,
+        export_limit=settings.export_concurrency_limit,
+        prewarm_limit=settings.prewarm_concurrency_limit,
+    )
     service = OverviewService(cache)
     jobs_service = JobsService(cache)
     occupations_service = OccupationsService(cache)
@@ -81,12 +99,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except Exception as exc:  # noqa: BLE001
                 logger.warning("%s 预热失败: %s", name, exc, exc_info=True)
 
+    async def _prewarm_published_version() -> None:
+        version = data_versions.current()
+        logger.info("开始预热已发布数据版本 %s", version.id)
+        await _prewarm_all()
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         # 预热放到后台任务：端口立即开放对外服务，缓存在后台逐个预热，
         # 不再阻塞 uvicorn 开监听端口（冷启动重聚合曾使端口数分钟不可用）。
         prewarm_task = (
-            asyncio.create_task(_prewarm_all())
+            asyncio.create_task(_prewarm_published_version())
             if settings.prewarm_on_startup
             else None
         )
@@ -100,6 +123,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="Employ26 仪表盘 API", version="0.1.0", lifespan=lifespan
     )
+    app.state.data_versions = data_versions
+    app.state.query_cache = cache
     app.include_router(overview.router)
     app.dependency_overrides[overview.get_service] = lambda: service
     app.include_router(jobs.router)
