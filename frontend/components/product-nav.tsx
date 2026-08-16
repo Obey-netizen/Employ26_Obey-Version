@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, Database, Download, FlaskConical, Library, Wrench } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "../lib/utils";
 
 const links = [
   { href: "/workbench", label: "研究首页", icon: FlaskConical },
   { href: "/research", label: "研究库", icon: Library },
-  { href: "/catalog", label: "数据目录", icon: Database },
+  { href: "/data", label: "数据中心", icon: Database },
   { href: "/exports", label: "导出中心", icon: Download },
   { href: "/methodology", label: "方法与质量", icon: BookOpen },
 ];
@@ -27,7 +27,7 @@ export function ProductNav() {
           {links.map(({ href, label, icon: Icon }) => {
             const active = pathname === href
               || (href !== "/workbench" && pathname.startsWith(`${href}/`))
-              || (href === "/catalog" && pathname === "/data");
+              || (href === "/data" && (pathname === "/catalog" || pathname === "/obey-demo"));
             return (
               <Link aria-label={`打开${label}`} className={cn("product-nav-link", active && "is-active")} href={href} key={href}>
                 <Icon aria-hidden="true" />
