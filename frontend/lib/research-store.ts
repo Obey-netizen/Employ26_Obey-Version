@@ -2,7 +2,7 @@ import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createResearch, normalizeResearch, Research, ResearchInput } from "@/lib/research";
-import type { AnalysisBlock } from "@/lib/analysis-block";
+import { reviseAnalysisBlock, type AnalysisBlock, type AnalysisBlockPatch, type AnalysisBlockRevisionOutcome } from "@/lib/analysis-block";
 
 const STORE_DIR = path.join(process.cwd(), ".test-space");
 const STORE_FILE = path.join(STORE_DIR, "research.json");
@@ -80,4 +80,21 @@ export async function appendAnalysisBlock(id: string, block: AnalysisBlock): Pro
   if (!current) return null;
   if (current.analysisBlocks.some((item) => item.id === block.id)) return current;
   return updateResearch(id, { analysisBlocks: [...current.analysisBlocks, structuredClone(block)] });
+}
+
+export async function reviseStoredAnalysisBlock(
+  researchId: string,
+  blockId: string,
+  patch: AnalysisBlockPatch,
+  expectedRevision: number,
+): Promise<AnalysisBlockRevisionOutcome | null> {
+  const research = await getResearch(researchId);
+  const block = research?.analysisBlocks.find((item) => item.id === blockId);
+  if (!research || !block) return null;
+  const outcome = reviseAnalysisBlock(block, patch, expectedRevision);
+  if (outcome.code === "revision_conflict") return outcome;
+  await updateResearch(researchId, {
+    analysisBlocks: research.analysisBlocks.map((item) => item.id === blockId ? outcome.block : item),
+  });
+  return outcome;
 }
