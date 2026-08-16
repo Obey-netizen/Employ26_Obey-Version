@@ -94,7 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             (major_service, "专业分析"),
         ):
             try:
-                await asyncio.to_thread(svc.prewarm)
+                await asyncio.to_thread(cache.run_with_workload, "prewarm", svc.prewarm)
                 logger.info("%s 预热完成", name)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("%s 预热失败: %s", name, exc, exc_info=True)

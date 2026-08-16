@@ -1,7 +1,7 @@
 """数据明细查询页服务层。
 
 镜像 service_jobs.py 的缓存模式：records 按筛选+关键词+排序+分页组合 key 缓存；
-filter-options 固定 key 重缓存；单条详情与导出不缓存（点查 / 流式）。
+filter-options 固定 key 重缓存；单条详情按 rid 点查；export 走独立导出缓存/并发配额。
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ _FILTER_FIELDS = (
     "platform", "city", "start", "end", "education", "experience", "industry",
 )
 _OPTIONS_KEY = "detail:filter-options"
+_EXPORT_KEY = "detail:export"
 
 
 def _records_cache_key(
@@ -78,9 +79,22 @@ class DetailService:
         sort: str | None,
         order: str | None,
     ) -> list[dict[str, Any]]:
-        """返回导出全集（封顶 5 万行）的扁平行；不缓存。"""
+        """返回导出全集（封顶 5 万行）的扁平行；走导出工作负载与 7 天 TTL。"""
         clean = {k: filters.get(k) for k in _FILTER_FIELDS}
-        return detail_sql.fetch_export_rows(sort, order, keyword, clean)
+        return self._cache.get_or_set(
+            _EXPORT_KEY,
+            lambda: detail_sql.fetch_export_rows(sort, order, keyword, clean),
+            namespace="detail",
+            category="exports",
+            workload="export",
+            identity={
+                "filters": clean,
+                "keyword": keyword,
+                "sort": sort or detail_sql.DEFAULT_SORT,
+                "order": order or "desc",
+                "result_shape": "export",
+            },
+        )
 
     def get_filter_options(self) -> FilterOptionsResponse:
         """复用 jobs_sql.fetch_filter_options（固定 key 重缓存）。"""

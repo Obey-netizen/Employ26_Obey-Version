@@ -33,9 +33,15 @@ _TTL_SECONDS: dict[CacheCategory, int] = {
 class BusyQueryError(RuntimeError):
     """当某类查询已达到并发上限时抛出。"""
 
-    def __init__(self, cached_value: Any | None = None) -> None:
+    def __init__(
+        self,
+        cached_value: Any | None = None,
+        *,
+        has_cached_value: bool = False,
+    ) -> None:
         super().__init__("query workload is saturated")
         self.cached_value = cached_value
+        self.has_cached_value = has_cached_value
 
 
 @dataclass
@@ -183,13 +189,17 @@ class QueryCache:
                 self._entries.move_to_end(versioned_key)
                 return cached.value
 
+            has_stale_value = cached is not None
             stale_value = None if cached is None else cached.value
             inflight = self._inflight.get(versioned_key)
             owner = False
             if inflight is None:
                 limiter = self._limits[workload]
                 if not limiter.acquire(blocking=False):
-                    raise BusyQueryError(stale_value)
+                    raise BusyQueryError(
+                        stale_value,
+                        has_cached_value=has_stale_value,
+                    )
                 inflight = _InflightCall(event=threading.Event())
                 self._inflight[versioned_key] = inflight
                 owner = True
@@ -206,31 +216,29 @@ class QueryCache:
                 return cached.value
 
         limiter = self._limits[workload]
+        current = inflight
         try:
             value = producer()
-        except BaseException as exc:
+            ttl_seconds = self.ttl_seconds_for(
+                "empty_results" if _looks_empty(value) else category
+            )
+            entry = _CacheEntry(
+                value=value,
+                stored_at=self._clock(),
+                ttl_seconds=ttl_seconds,
+                size_bytes=_estimate_size_bytes(value),
+            )
             with self._lock:
-                current = self._inflight.pop(versioned_key)
-                current.error = exc
+                self._store_entry(versioned_key, entry)
+            return value
+        except BaseException as exc:
+            current.error = exc
+            raise
+        finally:
+            with self._lock:
+                self._inflight.pop(versioned_key, None)
             current.event.set()
             limiter.release()
-            raise
-
-        ttl_seconds = self.ttl_seconds_for(
-            "empty_results" if _looks_empty(value) else category
-        )
-        entry = _CacheEntry(
-            value=value,
-            stored_at=self._clock(),
-            ttl_seconds=ttl_seconds,
-            size_bytes=_estimate_size_bytes(value),
-        )
-        with self._lock:
-            self._store_entry(versioned_key, entry)
-            current = self._inflight.pop(versioned_key)
-        current.event.set()
-        limiter.release()
-        return value
 
     def clear(self) -> None:
         with self._lock:
@@ -238,6 +246,8 @@ class QueryCache:
             self._entries_bytes = 0
 
     def _store_entry(self, key: str, entry: _CacheEntry) -> None:
+        if entry.size_bytes > self._max_bytes:
+            return
         previous = self._entries.pop(key, None)
         if previous is not None:
             self._entries_bytes -= previous.size_bytes
