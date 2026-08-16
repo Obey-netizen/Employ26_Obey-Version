@@ -6,6 +6,12 @@ import { ObeyCoreLoopDemo } from "../components/obey-core-loop-demo";
 afterEach(cleanup);
 
 describe("ObeyCoreLoopDemo", () => {
+  it("does not render a second top-level demo navigation", () => {
+    render(<ObeyCoreLoopDemo />);
+
+    expect(screen.queryByRole("navigation", { name: "演示路径" })).toBeNull();
+  });
+
   it("opens on the two-entry research home", () => {
     render(<ObeyCoreLoopDemo />);
 

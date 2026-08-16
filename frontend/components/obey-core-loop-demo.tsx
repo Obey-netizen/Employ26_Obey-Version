@@ -63,11 +63,6 @@ export function ObeyCoreLoopDemo() {
   return (
     <div className="obey-demo">
       <p className="obey-demo-kicker">Obey Version Update · 交互 Demo</p>
-      <nav className="obey-demo-steps" aria-label="演示路径">
-        <button className={stage === "home" ? "is-current" : ""} onClick={() => setStage("home")}>研究首页</button>
-        <span aria-hidden="true">/</span><button className={stage === "center" ? "is-current" : ""} onClick={() => setStage("center")}>数据中心</button>
-        {stage === "result" && <><span aria-hidden="true">/</span><span aria-current="page">招聘数据</span></>}
-      </nav>
       {stage === "home" && <section className="obey-demo-home" aria-labelledby="obey-home-title">
         <div><p className="eyebrow">研究首页</p><h1 id="obey-home-title">选择数据中心或研究库，开始组织研究</h1><p>先查询并核对图表与数据表，再将已完成的分析结果主动加入研究。</p></div>
         <div className="obey-demo-entry-grid">
