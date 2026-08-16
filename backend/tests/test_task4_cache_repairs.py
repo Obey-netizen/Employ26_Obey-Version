@@ -114,6 +114,50 @@ class Task4RepairTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(calls["count"], 2)
 
+    def test_coalesced_waiters_receive_same_oversized_successful_result_even_when_not_cached(self) -> None:
+        clock = _Clock()
+        cache = QueryCache(
+            data_version_provider=lambda: "dv-2026-08",
+            query_structure_version="query-v4",
+            clock=clock,
+            max_entries=8,
+            max_bytes=32,
+        )
+        key = cache.build_versioned_key(namespace="jobs", category="aggregates")
+        ready = threading.Barrier(2)
+        release = threading.Event()
+        calls = {"count": 0}
+        results: list[object] = []
+
+        def produce() -> None:
+            calls["count"] += 1
+            ready.wait(timeout=1)
+            release.wait(timeout=1)
+            return None
+
+        def worker() -> None:
+            results.append(cache.get_or_compute(key, produce))
+
+        threads = [threading.Thread(target=worker) for _ in range(2)]
+
+        with patch.object(
+            query_cache_module,
+            "_estimate_size_bytes",
+            return_value=cache._max_bytes + 1,
+        ):
+            for thread in threads:
+                thread.start()
+
+            ready.wait(timeout=1)
+            release.set()
+
+            for thread in threads:
+                thread.join(timeout=1)
+
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(calls["count"], 1)
+        self.assertEqual(results, [None, None])
+
     def test_cleanup_is_finally_safe_when_storage_fails_after_producer_returns(self) -> None:
         clock = _Clock()
         cache = QueryCache(

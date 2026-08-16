@@ -189,3 +189,75 @@ Result:
 - Owner cleanup now covers all owner-side work after producer return, including size estimation and storage.
 - Busy signaling is explicit enough to distinguish stale `None` from no stale cache entry.
 - Category inference no longer depends on raw user-controlled substrings like `"export"` appearing in filter values.
+
+## Task 4 Re-Review Fix
+
+### Re-Review Root Cause
+
+The scoped re-review found one remaining Important issue in the repaired cache core:
+
+- when an owner successfully produced an oversized same-key result that was intentionally not admitted to persistent cache, coalesced waiters still woke up and only checked `_entries`, so they raised `RuntimeError("coalesced query finished without cache entry")` instead of receiving the owner’s actual successful result.
+
+The underlying cause was that inflight state tracked only completion/error signaling, not the completed successful value itself, and it had no explicit presence flag to distinguish “successful result is `None`” from “no completed result stored.”
+
+### Re-Review RED Evidence
+
+Command:
+
+```text
+python -m unittest tests.test_task4_cache_repairs.Task4RepairTests.test_coalesced_waiters_receive_same_oversized_successful_result_even_when_not_cached -v
+```
+
+Observed failure before fix:
+
+- waiter thread raised `RuntimeError: coalesced query finished without cache entry`
+- only one caller received the successful result, so `results == [None]` instead of `[None, None]`
+
+### Re-Review GREEN Evidence
+
+Command:
+
+```text
+python -m unittest tests.test_task4_cache_repairs.Task4RepairTests.test_coalesced_waiters_receive_same_oversized_successful_result_even_when_not_cached -v
+```
+
+Result:
+
+- Exit code `0`
+- `Ran 1 test in 0.001s`
+- `OK`
+
+Command:
+
+```text
+python -m unittest tests.test_task4_cache_repairs -v
+```
+
+Result:
+
+- Exit code `0`
+- `Ran 7 tests in 0.003s`
+- `OK`
+
+Command:
+
+```text
+python -m unittest discover -s tests -v
+```
+
+Result:
+
+- Exit code `0`
+- `Ran 57 tests in 0.535s`
+- `OK`
+
+### Re-Review Changed Files
+
+- `backend/query_cache.py`
+- `backend/tests/test_task4_cache_repairs.py`
+
+### Re-Review Self-Review
+
+- `_InflightCall` now stores the completed successful result plus `has_result`, so a legitimate `None` can be handed to waiters without ambiguity.
+- Waiters increment/decrement an explicit `waiters` count and consume inflight success/error state before the inflight record is removed.
+- Owner cleanup still runs in `finally`, but inflight removal now waits until all coalesced waiters have consumed the owner result or error.

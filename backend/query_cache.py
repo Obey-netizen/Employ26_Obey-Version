@@ -56,6 +56,10 @@ class _CacheEntry:
 class _InflightCall:
     event: threading.Event
     error: BaseException | None = None
+    result: Any | None = None
+    has_result: bool = False
+    waiters: int = 0
+    owner_complete: bool = False
 
 
 def _normalize(value: Any) -> Any:
@@ -203,17 +207,29 @@ class QueryCache:
                 inflight = _InflightCall(event=threading.Event())
                 self._inflight[versioned_key] = inflight
                 owner = True
+            else:
+                inflight.waiters += 1
 
         if not owner:
             inflight.event.wait()
-            if inflight.error is not None:
-                raise inflight.error
-            with self._lock:
-                cached = self._entries.get(versioned_key)
-                if cached is None:
-                    raise RuntimeError("coalesced query finished without cache entry")
-                self._entries.move_to_end(versioned_key)
-                return cached.value
+            try:
+                if inflight.error is not None:
+                    raise inflight.error
+                if inflight.has_result:
+                    return inflight.result
+                with self._lock:
+                    cached = self._entries.get(versioned_key)
+                    if cached is None:
+                        raise RuntimeError(
+                            "coalesced query finished without cache entry"
+                        )
+                    self._entries.move_to_end(versioned_key)
+                    return cached.value
+            finally:
+                with self._lock:
+                    inflight.waiters -= 1
+                    if inflight.owner_complete and inflight.waiters == 0:
+                        self._inflight.pop(versioned_key, None)
 
         limiter = self._limits[workload]
         current = inflight
@@ -229,6 +245,8 @@ class QueryCache:
                 size_bytes=_estimate_size_bytes(value),
             )
             with self._lock:
+                current.result = value
+                current.has_result = True
                 self._store_entry(versioned_key, entry)
             return value
         except BaseException as exc:
@@ -236,7 +254,9 @@ class QueryCache:
             raise
         finally:
             with self._lock:
-                self._inflight.pop(versioned_key, None)
+                current.owner_complete = True
+                if current.waiters == 0:
+                    self._inflight.pop(versioned_key, None)
             current.event.set()
             limiter.release()
 
