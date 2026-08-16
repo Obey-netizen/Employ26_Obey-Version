@@ -18,6 +18,30 @@ const boards = [
 
 const blocks = ["招聘信息记录概览", "招聘信息时间变化", "招聘数据表"];
 
+function BoardVisual({ board }: { board: (typeof boards)[number] }) {
+  if (board.name === "招聘数据" || board.name === "趋势变化") {
+    return <figure className="obey-demo-line-figure" role="img" aria-label={`${board.name}趋势图`}><svg viewBox="0 0 640 220" aria-hidden="true"><path d="M30 182H620 M30 120H620 M30 58H620" className="obey-demo-chart-grid"/><path d="M30 175 L145 132 L260 148 L375 78 L490 102 L610 38" className="obey-demo-area"/><path d="M30 175 L145 132 L260 148 L375 78 L490 102 L610 38" className="obey-demo-line"/>{[[30,175],[145,132],[260,148],[375,78],[490,102],[610,38]].map(([cx, cy]) => <circle key={cx} cx={cx} cy={cy} r="5" className="obey-demo-line-point"/>)}</svg><div>{board.labels.map((label) => <small key={label}>{label}</small>)}</div><figcaption>{board.metric}</figcaption></figure>;
+  }
+
+  if (board.name === "职业匹配") {
+    return <figure className="obey-demo-donut-figure" role="img" aria-label="职业匹配占比图"><div className="obey-demo-donut"><strong>89.6%</strong><span>匹配率</span></div><figcaption><span><i className="is-primary" />已匹配 89.6%</span><span><i className="is-muted" />待复核 10.4%</span></figcaption></figure>;
+  }
+
+  if (board.name === "标注分析") {
+    return <figure className="obey-demo-stacked-figure" role="img" aria-label="标注分析状态图"><div className="obey-demo-stacked-bar"><span style={{ width: "68%" }}>已完成 68%</span><span style={{ width: "18%" }}>复核</span><span style={{ width: "9%" }}>待补</span><span style={{ width: "5%" }}>待匹</span></div><figcaption><span>已完成</span><span>复核中</span><span>待补充</span><span>待匹配</span></figcaption></figure>;
+  }
+
+  if (board.name === "数据明细查询") {
+    return <table className="obey-demo-detail-table" aria-label="数据明细查询演示表"><thead><tr><th>岗位</th><th>城市</th><th>匹配度</th><th>更新时间</th></tr></thead><tbody>{[["制造工程师", "广州市", "92%", "2026-06-28"], ["工艺技术员", "深圳市", "86%", "2026-06-27"], ["设备管理岗", "佛山市", "81%", "2026-06-26"]].map((row) => <tr key={row[0]}>{row.map((cell) => <td key={cell}>{cell}</td>)}</tr>)}</tbody></table>;
+  }
+
+  if (board.name === "数据字典") {
+    return <ul className="obey-demo-dictionary-list" aria-label="数据字典演示列表">{[["招聘信息记录", "记录单位与时间范围"], ["职业分类", "职业大类及匹配规则"], ["技能标签", "技能类型与标准化名称"], ["专业要求", "专业类别与关键词说明"]].map(([term, definition]) => <li key={term}><strong>{term}</strong><span>{definition}</span><ArrowRight aria-hidden="true" /></li>)}</ul>;
+  }
+
+  return <figure className="obey-demo-horizontal-figure" role="img" aria-label={`${board.name}演示图表`}>{board.values.map((value, index) => <div key={board.labels[index]}><span>{board.labels[index]}</span><i><b style={{ width: `${value}%` }} /></i><strong>{value}</strong></div>)}<figcaption>{board.metric}</figcaption></figure>;
+}
+
 export function ObeyCoreLoopDemo() {
   const [stage, setStage] = useState<Stage>("home");
   const [queryApplied, setQueryApplied] = useState(false);
@@ -52,7 +76,7 @@ export function ObeyCoreLoopDemo() {
         </div>
       </section>}
       {stage === "library" && <section className="obey-demo-library" aria-labelledby="obey-library-title"><p className="eyebrow">研究库</p><h1 id="obey-library-title">研究库 Demo 待展示</h1><p>本轮只验证将成功查询结果加入研究的反馈，不创建、保存或展示真实研究。</p><button className="button button-secondary" onClick={() => setStage("home")}><ArrowLeft aria-hidden="true" /> 返回研究首页</button></section>}
-      {stage === "center" && <section aria-labelledby="obey-center-title"><header className="obey-demo-section-heading"><div><p className="eyebrow">数据中心</p><h1 id="obey-center-title">数据中心</h1><p>按已核验的用户任务组织分析入口，而不显示数据库物理结构。</p></div><span>8 个面向用户的分析板块</span></header><div className="obey-demo-center-layout"><nav className="obey-demo-board-nav" aria-label="数据中心分析板块">{boards.map((item) => <button key={item.name} aria-label={`查看${item.name}`} className={item.name === selectedBoard ? "is-selected" : ""} aria-current={item.name === selectedBoard ? "page" : undefined} onClick={() => setSelectedBoard(item.name)}><span><strong>{item.name}</strong><small>查看数据</small></span><ArrowRight aria-hidden="true" /></button>)}</nav><article className="obey-demo-board-preview"><p className="section-index">界面演示数据 · 查询成功状态</p><h2>{board.name}</h2><p>{board.description}</p><div className="obey-demo-preview-detail"><span>{board.preview}</span><strong>{board.metric}</strong></div><section className="obey-demo-direct-chart" aria-labelledby="obey-direct-chart-title"><div><p className="section-index">结果图表</p><h3 id="obey-direct-chart-title">{board.chartTitle}</h3><p>切换左侧板块后，图表与指标同步更新；数值仅用于确认信息架构与展示方式。</p></div><figure role="img" aria-label={`${board.name}演示图表`}><div className="obey-demo-bar-chart">{board.values.map((value, index) => <div key={board.labels[index]}><span style={{ height: `${value}%` }} /><small>{board.labels[index]}</small></div>)}</div><figcaption>{board.metric}</figcaption></figure></section></article></div></section>}
+      {stage === "center" && <section aria-labelledby="obey-center-title"><header className="obey-demo-section-heading"><div><p className="eyebrow">数据中心</p><h1 id="obey-center-title">数据中心</h1><p>按已核验的用户任务组织分析入口，而不显示数据库物理结构。</p></div><span>8 个面向用户的分析板块</span></header><div className="obey-demo-center-layout"><nav className="obey-demo-board-nav" aria-label="数据中心分析板块">{boards.map((item) => <button key={item.name} aria-label={`查看${item.name}`} className={item.name === selectedBoard ? "is-selected" : ""} aria-current={item.name === selectedBoard ? "page" : undefined} onClick={() => setSelectedBoard(item.name)}><span><strong>{item.name}</strong><small>查看数据</small></span><ArrowRight aria-hidden="true" /></button>)}</nav><article className="obey-demo-board-preview"><p className="section-index">界面演示数据 · 查询成功状态</p><h2>{board.name}</h2><p>{board.description}</p><div className="obey-demo-preview-detail"><span>{board.preview}</span><strong>{board.metric}</strong></div><section className="obey-demo-direct-chart" aria-labelledby="obey-direct-chart-title"><div><p className="section-index">结果图表</p><h3 id="obey-direct-chart-title">{board.chartTitle}</h3><p>图形按数据关系选择；切换左侧板块后，结果与指标同步更新。</p></div><BoardVisual board={board} /></section></article></div></section>}
       {stage === "result" && <section aria-labelledby="obey-result-title"><header className="obey-demo-section-heading"><div><button className="obey-demo-back" onClick={() => setStage("center")}><ArrowLeft aria-hidden="true" /> 返回数据中心</button><p className="eyebrow">招聘数据 · 交互 Demo</p><h1 id="obey-result-title">招聘数据</h1><p>查询条件、图表和表格在同一成功结果状态下呈现。</p></div><p className="obey-demo-boundary">界面演示数据，不代表正式查询结果</p></header>
         <section className="obey-demo-controls" aria-label="查询条件"><div><span>时间周期</span><strong>2026 年上半年</strong></div><div><span>城市</span><strong>广州、深圳、佛山</strong></div><div><span>来源平台</span><strong>全部平台</strong></div><div><span>行业</span><strong>制造业</strong></div><button className="button button-primary" onClick={() => setQueryApplied(true)}>查询数据</button></section>
         <p className={queryApplied ? "obey-demo-success" : "obey-demo-pending"}>{queryApplied ? "查询成功 · 已应用条件：图表已根据当前查询条件更新" : "查询条件已修改，点击“查询数据”更新图表"}</p>

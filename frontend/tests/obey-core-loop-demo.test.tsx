@@ -22,7 +22,7 @@ describe("ObeyCoreLoopDemo", () => {
     expect(screen.getByRole("navigation", { name: "数据中心分析板块" }).querySelectorAll("button")).toHaveLength(8);
 
     expect(screen.getByRole("button", { name: "查看招聘数据" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "招聘数据演示图表" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "招聘数据趋势图" })).toBeTruthy();
   });
 
   it("updates the data-center preview when a vertical board navigation item is selected", () => {
@@ -51,6 +51,25 @@ describe("ObeyCoreLoopDemo", () => {
     expect(screen.getByRole("button", { name: "查看技能需求" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "技能需求演示图表" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "查看招聘数据 Demo" })).toBeNull();
+  });
+
+  it("chooses different visual forms for trend, composition, status, detail, and dictionary data", () => {
+    render(<ObeyCoreLoopDemo />);
+    fireEvent.click(screen.getByRole("button", { name: "进入数据中心" }));
+
+    expect(screen.getByRole("img", { name: "招聘数据趋势图" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "查看职业匹配" }));
+    expect(screen.getByRole("img", { name: "职业匹配占比图" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "查看标注分析" }));
+    expect(screen.getByRole("img", { name: "标注分析状态图" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "查看数据明细查询" }));
+    expect(screen.getByRole("table", { name: "数据明细查询演示表" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "查看数据字典" }));
+    expect(screen.getByRole("list", { name: "数据字典演示列表" })).toBeTruthy();
   });
 
 });
