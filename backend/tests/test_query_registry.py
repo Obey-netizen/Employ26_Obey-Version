@@ -97,6 +97,38 @@ class QueryRegistryTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             plan.filter_bindings["city"] = "x"  # type: ignore[index]
 
+    def test_every_published_grouped_capability_exposes_stable_ids_and_round_trips(self) -> None:
+        boards = (
+            "jobs",
+            "occupations",
+            "skills",
+            "major",
+            "annotations",
+            "trends",
+            "detail",
+            "dictionary",
+        )
+
+        for board_id in boards:
+            payload = public_capability_payload(board_id)
+            for capability in payload["capabilities"]:
+                with self.subTest(board_id=board_id, metric_id=capability["metric_id"]):
+                    self.assertIn("observation_id", capability)
+                    self.assertIn("observation_label", capability)
+                    self.assertIn("group_by_id", capability)
+                    self.assertIn("group_by_label", capability)
+                    request = make_request(
+                        board_id=board_id,
+                        metric_id=capability["metric_id"],
+                        group_by=capability["group_by_id"],
+                        sort=capability["supported_sorts"][0],
+                        chart_selection=capability["supported_charts"],
+                    )
+                    plan = resolve_plan(request)
+                    self.assertEqual(plan.metric_id, capability["metric_id"])
+                    self.assertEqual(plan.observation, capability["observation_id"])
+                    self.assertEqual(plan.group_by or None, capability["group_by_id"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -59,7 +59,7 @@ cache:
         self.assertEqual(config.dbname, "Employ26")
         self.assertEqual(
             config.pg_connect_args(),
-            {"options": READ_ONLY_SESSION_OPTIONS, "connect_timeout": 5},
+            {"options": READ_ONLY_SESSION_OPTIONS, "connect_timeout": 4},
         )
         self.assertIn("default_transaction_read_only=on", READ_ONLY_SESSION_OPTIONS)
 

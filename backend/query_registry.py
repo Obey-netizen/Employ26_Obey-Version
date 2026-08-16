@@ -201,7 +201,7 @@ _PLAN_INDEX: Mapping[tuple[str, str], QueryPlan] = MappingProxyType(
 
 def _capability_payload(plan: QueryPlan, definition: _CapabilityDefinition) -> dict[str, object]:
     observation = VARIABLES[plan.observation]
-    group_by = VARIABLES[plan.group_by].name if plan.group_by else None
+    group_by = VARIABLES[plan.group_by] if plan.group_by else None
     return {
         "metric_id": plan.metric_id,
         "registry_query": plan.registry_query,
@@ -209,8 +209,12 @@ def _capability_payload(plan: QueryPlan, definition: _CapabilityDefinition) -> d
         "description": definition.description,
         "metric_label": plan.metric_label,
         "metric_unit": plan.metric_unit,
-        "observation": observation.name,
-        "group_by": group_by,
+        "observation": plan.observation,
+        "observation_id": plan.observation,
+        "observation_label": observation.name,
+        "group_by": plan.group_by or None,
+        "group_by_id": plan.group_by or None,
+        "group_by_label": group_by.name if group_by is not None else None,
         "filters": [],
         "supported_sorts": list(plan.allowed_sorts),
         "supported_charts": list(plan.allowed_charts),

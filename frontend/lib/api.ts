@@ -96,7 +96,11 @@ export interface DashboardCapabilityDefinition {
   metric_label: string;
   metric_unit: string;
   observation: string;
+  observation_id: string;
+  observation_label: string;
   group_by: string | null;
+  group_by_id: string | null;
+  group_by_label: string | null;
   filters: Array<{ field: string; label: string }>;
   supported_sorts: DashboardSort[];
   supported_charts: DashboardChartSelection[];

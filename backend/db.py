@@ -43,7 +43,7 @@ def get_engine() -> Engine:
         pool_pre_ping=True,
         pool_size=20,
         max_overflow=20,
-        pool_timeout=5,
+        pool_timeout=4,
     )
 
 

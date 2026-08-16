@@ -85,7 +85,7 @@ class DashboardDBConfig:
 
     def pg_connect_args(self) -> dict[str, str | int]:
         """返回由 PostgreSQL 会话强制执行的只读连接参数。"""
-        return {"options": READ_ONLY_SESSION_OPTIONS, "connect_timeout": 5}
+        return {"options": READ_ONLY_SESSION_OPTIONS, "connect_timeout": 4}
 
 
 _config: DashboardDBConfig | None = None
