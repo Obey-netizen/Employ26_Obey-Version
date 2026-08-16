@@ -10,8 +10,9 @@ describe("createResearch", () => {
 
   it("normalizes a legacy stored research record without analysis blocks", () => {
     const current = createResearch({ name: "历史研究", question: "查看招聘记录" });
-    const { analysisBlocks: _analysisBlocks, ...legacy } = current;
+    const legacy = structuredClone(current) as Partial<typeof current>;
+    delete legacy.analysisBlocks;
 
-    expect(normalizeResearch(legacy)).toMatchObject({ id: current.id, analysisBlocks: [] });
+    expect(normalizeResearch(legacy as Omit<typeof current, "analysisBlocks">)).toMatchObject({ id: current.id, analysisBlocks: [] });
   });
 });

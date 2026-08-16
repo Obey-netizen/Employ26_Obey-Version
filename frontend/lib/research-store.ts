@@ -2,6 +2,7 @@ import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createResearch, normalizeResearch, Research, ResearchInput } from "@/lib/research";
+import type { AnalysisBlock } from "@/lib/analysis-block";
 
 const STORE_DIR = path.join(process.cwd(), ".test-space");
 const STORE_FILE = path.join(STORE_DIR, "research.json");
@@ -72,4 +73,11 @@ export async function addSnapshot(id: string, name: string): Promise<Research | 
     research: structuredClone(frozen),
   };
   return updateResearch(id, { snapshots: [...current.snapshots, snapshot] });
+}
+
+export async function appendAnalysisBlock(id: string, block: AnalysisBlock): Promise<Research | null> {
+  const current = await getResearch(id);
+  if (!current) return null;
+  if (current.analysisBlocks.some((item) => item.id === block.id)) return current;
+  return updateResearch(id, { analysisBlocks: [...current.analysisBlocks, structuredClone(block)] });
 }
