@@ -163,4 +163,13 @@ export function createResearch(input: ResearchInput): Research {
     snapshots: [],
   };
 }
+
+export function normalizeResearch(value: Omit<Research, "analysisBlocks"> | Research): Research {
+  return {
+    ...value,
+    analysisBlocks: Array.isArray((value as Partial<Research>).analysisBlocks)
+      ? (value as Research).analysisBlocks
+      : [],
+  };
+}
 import type { AnalysisBlock } from "./analysis-block";

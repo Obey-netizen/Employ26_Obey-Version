@@ -1,7 +1,7 @@
 import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { createResearch, Research, ResearchInput } from "@/lib/research";
+import { createResearch, normalizeResearch, Research, ResearchInput } from "@/lib/research";
 
 const STORE_DIR = path.join(process.cwd(), ".test-space");
 const STORE_FILE = path.join(STORE_DIR, "research.json");
@@ -10,7 +10,9 @@ async function readStore(): Promise<Research[]> {
   try {
     const value = await readFile(STORE_FILE, "utf8");
     const parsed = JSON.parse(value) as unknown;
-    return Array.isArray(parsed) ? (parsed as Research[]) : [];
+    return Array.isArray(parsed)
+      ? (parsed as Array<Omit<Research, "analysisBlocks"> | Research>).map((item) => normalizeResearch(item))
+      : [];
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
