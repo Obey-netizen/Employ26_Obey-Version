@@ -9,11 +9,13 @@ import type {
   DashboardQueryResult,
 } from "../../lib/api";
 import { reduceQueryState, type QueryState } from "../../lib/data-center/query-state";
+import { createAnalysisBlock, type AnalysisBlock } from "../../lib/analysis-block";
 
 type DataCenterShellProps = {
   capabilities: DashboardCapabilityPayload[];
   initialResult?: DashboardQueryResult;
   fetchQuery?: (request: DashboardQueryRequest) => Promise<DashboardQueryResult>;
+  onCreateAnalysisBlock?: (block: AnalysisBlock) => void;
 };
 
 async function postPublicQuery(request: DashboardQueryRequest): Promise<DashboardQueryResult> {
@@ -57,6 +59,7 @@ export function DataCenterShell({
   capabilities,
   initialResult,
   fetchQuery = postPublicQuery,
+  onCreateAnalysisBlock,
 }: DataCenterShellProps) {
   const initialBoard = capabilities.find((item) => item.capabilities.length > 0) ?? capabilities[0];
   const [boardId, setBoardId] = useState<DashboardQueryRequest["board_id"]>(initialBoard?.board_id ?? "jobs");
@@ -141,6 +144,10 @@ export function DataCenterShell({
           {state.status === "loading" ? <p role="status">查询条件已修改，图表加载中</p> : null}
           {state.status === "error" ? <p role="alert">{state.error?.message}</p> : null}
           {queryChanged ? <p role="status">查询条件已修改，点击“查询数据”更新图表</p> : null}
+
+          {state.status === "success" && state.result && onCreateAnalysisBlock ? (
+            <button type="button" onClick={() => onCreateAnalysisBlock(createAnalysisBlock(state))}>加入研究分析块</button>
+          ) : null}
 
           {tableRows.length ? (
             <table>

@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DataCenterShell } from "../components/data-center/data-center-shell";
+import type { AnalysisBlock } from "../lib/analysis-block";
 import type { DashboardCapabilityPayload, DashboardQueryResult } from "../lib/api";
 
 const capabilities: DashboardCapabilityPayload[] = [{
@@ -64,5 +65,17 @@ describe("DataCenterShell", () => {
       metric_id: "record_count",
       filters: [{ field: "platform", label: "来源平台", values: ["前程无忧"] }],
     })));
+  });
+
+  it("offers a frozen analysis block only for a successful result", () => {
+    const onCreateAnalysisBlock = vi.fn();
+    render(<DataCenterShell capabilities={capabilities} initialResult={priorResult} onCreateAnalysisBlock={onCreateAnalysisBlock} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "加入研究分析块" }));
+
+    expect(onCreateAnalysisBlock).toHaveBeenCalledWith(expect.objectContaining({
+      kind: "query-result",
+      tableReference: { rows: [{ label: "深圳市", value: 1 }] },
+    }) satisfies Partial<AnalysisBlock>);
   });
 });
