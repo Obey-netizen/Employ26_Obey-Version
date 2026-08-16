@@ -1,5 +1,5 @@
-import { ObeyCoreLoopDemo } from "../../components/obey-core-loop-demo";
+import { DataCenterLoader } from "../../components/data-center/data-center-loader";
 
 export default function DataPage() {
-  return <ObeyCoreLoopDemo initialStage="center" />;
+  return <DataCenterLoader />;
 }

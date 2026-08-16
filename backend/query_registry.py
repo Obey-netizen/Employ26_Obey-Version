@@ -238,6 +238,12 @@ def public_capability_payload(board_id: str) -> dict[str, object]:
     }
 
 
+def public_capability_catalog() -> list[dict[str, object]]:
+    """Return the fixed eight-board catalog without exposing server-only plans."""
+
+    return [public_capability_payload(board_id) for board_id in _BOARD_TITLES]
+
+
 def validate_request_against_plan(plan: QueryPlan, request: DashboardQueryRequest) -> None:
     if request.board_id != plan.board_id or request.metric_id != plan.metric_id:
         raise UnsupportedCapability("当前请求与已解析能力计划不一致")

@@ -58,7 +58,7 @@ export function DataCenterShell({
   initialResult,
   fetchQuery = postPublicQuery,
 }: DataCenterShellProps) {
-  const initialBoard = capabilities[0];
+  const initialBoard = capabilities.find((item) => item.capabilities.length > 0) ?? capabilities[0];
   const [boardId, setBoardId] = useState<DashboardQueryRequest["board_id"]>(initialBoard?.board_id ?? "jobs");
   const board = capabilities.find((item) => item.board_id === boardId) ?? initialBoard;
   const capability = board?.capabilities[0];
@@ -73,15 +73,16 @@ export function DataCenterShell({
     return value ? [{ field: filter.field, label: filter.label, values: [value] }] : [];
   }) ?? [], [capability, filterValues]);
 
-  if (!board || !capability) {
+  if (!board) {
     return <section aria-label="数据中心"><p role="status">当前没有已核验的分析能力可供查询。</p></section>;
   }
 
-  const queryChanged = state.status !== "loading" && JSON.stringify(appliedFilters) !== JSON.stringify(state.result?.filters ?? []);
+  const queryChanged = Boolean(capability) && state.status !== "loading" && JSON.stringify(appliedFilters) !== JSON.stringify(state.result?.filters ?? []);
   const tableRows = state.result?.table_data ?? [];
   const columns = tableRows.length ? Object.keys(tableRows[0]) : [];
 
   async function submitQuery() {
+    if (!capability) return;
     const requestId = `${Date.now()}`;
     const request = makeRequest(board.board_id, capability, appliedFilters);
     setState((previous) => reduceQueryState(previous, { type: "request-started", requestId }));
@@ -111,6 +112,7 @@ export function DataCenterShell({
             <button
               aria-current={item.board_id === board.board_id ? "page" : undefined}
               className={item.board_id === board.board_id ? "is-selected" : ""}
+              disabled={item.capabilities.length === 0}
               key={item.board_id}
               onClick={() => setBoardId(item.board_id)}
               type="button"
@@ -121,8 +123,8 @@ export function DataCenterShell({
         </nav>
 
         <div className="data-center-result">
-          <h2>{capability.title}</h2>
-          <p>{capability.description}</p>
+          <h2>{board.title}</h2>
+          {capability ? <><p>{capability.description}</p>
           <form onSubmit={(event) => { event.preventDefault(); void submitQuery(); }}>
             {capability.filters.map((filter) => (
               <label key={filter.field}>
@@ -134,7 +136,7 @@ export function DataCenterShell({
               </label>
             ))}
             <button type="submit">查询数据</button>
-          </form>
+          </form></> : <p role="status">该板块尚无已核验的正式查询能力，当前不提供演示数据。</p>}
 
           {state.status === "loading" ? <p role="status">查询条件已修改，图表加载中</p> : null}
           {state.status === "error" ? <p role="alert">{state.error?.message}</p> : null}

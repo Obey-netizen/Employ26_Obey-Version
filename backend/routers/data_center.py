@@ -14,7 +14,13 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from query_contracts import DashboardQueryRequest, DashboardQueryResult, QueryError
 from query_execution import execute_dashboard_query
-from query_registry import QueryPlan, UnsupportedCapability, public_capability_payload, resolve_plan
+from query_registry import (
+    QueryPlan,
+    UnsupportedCapability,
+    public_capability_catalog,
+    public_capability_payload,
+    resolve_plan,
+)
 
 router = APIRouter(prefix="/api/data-center", tags=["data-center"])
 
@@ -35,6 +41,13 @@ def _public_error(code: str, message: str, retryable: bool = False) -> dict[str,
         retryable=retryable,
     )
     return error.model_dump(mode="json")
+
+
+@router.get("/capabilities")
+def capability_catalog() -> list[dict[str, object]]:
+    """Return all eight product boards; unverified boards have no public capabilities."""
+
+    return public_capability_catalog()
 
 
 @router.get("/capabilities/{board_id}")
@@ -70,4 +83,3 @@ def query(
             status_code=504,
             detail=_public_error("timeout", "查询等待时间过长，当前仍显示上一次查询结果", retryable=True),
         ) from exc
-

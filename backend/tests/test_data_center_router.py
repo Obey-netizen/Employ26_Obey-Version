@@ -48,6 +48,19 @@ class DataCenterRouterTests(unittest.TestCase):
         self.assertEqual(response.json()["table_data"][0]["label"], "深圳市")
         self.assertNotIn("source_view", str(response.json()))
 
+    def test_catalog_lists_all_eight_boards_without_inventing_capabilities(self) -> None:
+        response = self.client.get("/api/data-center/capabilities")
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(
+            {item["board_id"] for item in payload},
+            {"jobs", "occupations", "skills", "major", "annotations", "trends", "detail", "dictionary"},
+        )
+        annotations = next(item for item in payload if item["board_id"] == "annotations")
+        self.assertEqual(annotations["capabilities"], [])
+        self.assertNotIn("source_view", str(payload))
+
 
 if __name__ == "__main__":
     unittest.main()
