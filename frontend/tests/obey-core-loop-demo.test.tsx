@@ -16,14 +16,12 @@ describe("ObeyCoreLoopDemo", () => {
     render(<ObeyCoreLoopDemo />);
 
     expect(screen.getByRole("heading", { name: "选择数据中心或研究库，开始组织研究" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "进入数据中心" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "进入数据中心" }).getAttribute("href")).toBe("/data");
     expect(screen.getByRole("button", { name: "查看研究库 Demo" })).toBeTruthy();
   });
 
   it("shows eight data-view actions and the hiring chart by default", () => {
-    render(<ObeyCoreLoopDemo />);
-
-    fireEvent.click(screen.getByRole("button", { name: "进入数据中心" }));
+    render(<ObeyCoreLoopDemo initialStage="center" />);
 
     expect(screen.getByRole("navigation", { name: "数据中心分析板块" }).querySelectorAll("button")).toHaveLength(8);
 
@@ -32,9 +30,7 @@ describe("ObeyCoreLoopDemo", () => {
   });
 
   it("updates the data-center preview when a vertical board navigation item is selected", () => {
-    render(<ObeyCoreLoopDemo />);
-
-    fireEvent.click(screen.getByRole("button", { name: "进入数据中心" }));
+    render(<ObeyCoreLoopDemo initialStage="center" />);
 
     expect(screen.getByRole("navigation", { name: "数据中心分析板块" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "招聘数据" })).toBeTruthy();
@@ -48,9 +44,7 @@ describe("ObeyCoreLoopDemo", () => {
   });
 
   it("places each data-view action in the left navigation and renders its chart on the right", () => {
-    render(<ObeyCoreLoopDemo />);
-
-    fireEvent.click(screen.getByRole("button", { name: "进入数据中心" }));
+    render(<ObeyCoreLoopDemo initialStage="center" />);
     fireEvent.click(screen.getByRole("button", { name: "查看技能需求" }));
 
     expect(screen.getByRole("button", { name: "查看招聘数据" })).toBeTruthy();
@@ -60,8 +54,7 @@ describe("ObeyCoreLoopDemo", () => {
   });
 
   it("chooses different visual forms for trend, composition, status, detail, and dictionary data", () => {
-    render(<ObeyCoreLoopDemo />);
-    fireEvent.click(screen.getByRole("button", { name: "进入数据中心" }));
+    render(<ObeyCoreLoopDemo initialStage="center" />);
 
     expect(screen.getByRole("img", { name: "招聘数据趋势图" })).toBeTruthy();
 

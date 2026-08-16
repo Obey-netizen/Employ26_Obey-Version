@@ -1,5 +1,5 @@
-import { DataObservatory } from "@/components/data-observatory";
+import { ObeyCoreLoopDemo } from "../../components/obey-core-loop-demo";
 
 export default function DataPage() {
-  return <DataObservatory />;
+  return <ObeyCoreLoopDemo initialStage="center" />;
 }

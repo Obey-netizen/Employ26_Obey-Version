@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Database, Library } from "lucide-react";
 
 type Stage = "home" | "center" | "result" | "library";
@@ -42,8 +43,8 @@ function BoardVisual({ board }: { board: (typeof boards)[number] }) {
   return <figure className="obey-demo-horizontal-figure" role="img" aria-label={`${board.name}演示图表`}>{board.values.map((value, index) => <div key={board.labels[index]}><span>{board.labels[index]}</span><i><b style={{ width: `${value}%` }} /></i><strong>{value}</strong></div>)}<figcaption>{board.metric}</figcaption></figure>;
 }
 
-export function ObeyCoreLoopDemo() {
-  const [stage, setStage] = useState<Stage>("home");
+export function ObeyCoreLoopDemo({ initialStage = "home" }: { initialStage?: Stage }) {
+  const [stage, setStage] = useState<Stage>(initialStage);
   const [queryApplied, setQueryApplied] = useState(false);
   const [selectedBlocks, setSelectedBlocks] = useState<Set<string>>(new Set());
   const [joined, setJoined] = useState(false);
@@ -66,7 +67,7 @@ export function ObeyCoreLoopDemo() {
       {stage === "home" && <section className="obey-demo-home" aria-labelledby="obey-home-title">
         <div><p className="eyebrow">研究首页</p><h1 id="obey-home-title">选择数据中心或研究库，开始组织研究</h1><p>先查询并核对图表与数据表，再将已完成的分析结果主动加入研究。</p></div>
         <div className="obey-demo-entry-grid">
-          <article className="obey-demo-primary-entry"><Database aria-hidden="true" /><p className="section-index">主要入口</p><h2>数据中心</h2><p>选择分析板块，设置查询条件，查看图表与对应数据表。</p><small>八个分析板块 · 仅招聘数据配置本轮 Demo 场景</small><button className="button button-primary" onClick={() => setStage("center")}>进入数据中心 <ArrowRight aria-hidden="true" /></button></article>
+          <article className="obey-demo-primary-entry"><Database aria-hidden="true" /><p className="section-index">主要入口</p><h2>数据中心</h2><p>选择分析板块，设置查询条件，查看图表与对应数据表。</p><small>八个分析板块 · 仅招聘数据配置本轮 Demo 场景</small><Link className="button button-primary" href="/data">进入数据中心 <ArrowRight aria-hidden="true" /></Link></article>
           <article><Library aria-hidden="true" /><h2>研究库</h2><p>研究会汇集用户主动加入的分析块，并保留可追溯的分析上下文。</p><button className="button button-secondary" onClick={() => setStage("library")}>查看研究库 Demo</button></article>
         </div>
       </section>}
