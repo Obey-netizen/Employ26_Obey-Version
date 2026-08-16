@@ -1,8 +1,8 @@
 # Employ26 Obey Version Update — 当前进度交付与交接记录
 
-> 记录时间：2026-08-16（Asia/Shanghai）  
-> 执行分支：`feat/obey-version-update`  
-> 隔离工作树：`EmployDashboard-research-workbench-v0.3/obey-version-update`  
+> 记录时间：2026-08-16（Asia/Shanghai）<br>
+> 执行分支：`feat/obey-version-update`<br>
+> 隔离工作树：`EmployDashboard-research-workbench-v0.3/obey-version-update`<br>
 > 执行计划：`docs/superpowers/plans/2026-08-15-obey-version-update.md`（协调文件，当前未提交）
 
 ## 1. 交付结论
