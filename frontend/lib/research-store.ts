@@ -2,7 +2,7 @@ import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createResearch, normalizeResearch, Research, ResearchInput } from "@/lib/research";
-import { reviseAnalysisBlock, type AnalysisBlock, type AnalysisBlockPatch, type AnalysisBlockRevisionOutcome } from "@/lib/analysis-block";
+import { removeAnalysisBlock, reviseAnalysisBlock, type AnalysisBlock, type AnalysisBlockPatch, type AnalysisBlockRevisionOutcome } from "@/lib/analysis-block";
 
 const STORE_DIR = path.join(process.cwd(), ".test-space");
 const STORE_FILE = path.join(STORE_DIR, "research.json");
@@ -97,4 +97,10 @@ export async function reviseStoredAnalysisBlock(
     analysisBlocks: research.analysisBlocks.map((item) => item.id === blockId ? outcome.block : item),
   });
   return outcome;
+}
+
+export async function removeStoredAnalysisBlock(researchId: string, blockId: string): Promise<Research | null> {
+  const research = await getResearch(researchId);
+  if (!research || !research.analysisBlocks.some((item) => item.id === blockId)) return null;
+  return updateResearch(researchId, { analysisBlocks: removeAnalysisBlock(research.analysisBlocks, blockId) });
 }

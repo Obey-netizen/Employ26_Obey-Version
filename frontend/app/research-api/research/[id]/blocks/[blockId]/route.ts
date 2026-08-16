@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { reviseStoredAnalysisBlock } from "@/lib/research-store";
+import { removeStoredAnalysisBlock, reviseStoredAnalysisBlock } from "@/lib/research-store";
 import type { AnalysisBlockPatch } from "@/lib/analysis-block";
 
 export const runtime = "nodejs";
@@ -17,4 +17,12 @@ export async function PATCH(request: Request, context: Context) {
   if (!outcome) return NextResponse.json({ detail: "研究或分析块不存在" }, { status: 404 });
   if (outcome.code === "revision_conflict") return NextResponse.json(outcome, { status: 409 });
   return NextResponse.json(outcome.block);
+}
+
+export async function DELETE(_: Request, context: Context) {
+  const { id, blockId } = await context.params;
+  const research = await removeStoredAnalysisBlock(id, blockId);
+  return research
+    ? NextResponse.json({ items: research.analysisBlocks })
+    : NextResponse.json({ detail: "研究或分析块不存在" }, { status: 404 });
 }
