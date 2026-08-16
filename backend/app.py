@@ -13,6 +13,7 @@ from cache import TTLCache
 from config import Settings, get_settings
 from data_version import DataVersion, DataVersionStore
 from routers import annotations
+from routers import data_center
 from routers import detail
 from routers import dictionary
 from routers import jobs
@@ -127,6 +128,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.query_cache = cache
     app.include_router(overview.router)
     app.dependency_overrides[overview.get_service] = lambda: service
+    app.include_router(data_center.router)
     app.include_router(jobs.router)
     app.dependency_overrides[jobs.get_service] = lambda: jobs_service
     app.include_router(occupations.router)
