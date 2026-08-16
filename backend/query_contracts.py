@@ -100,12 +100,12 @@ class DashboardQueryRequest(_PublicContract):
 
 class DashboardQueryResult(_PublicContract):
     rows: list[dict[str, PublicScalar]] = Field(default_factory=list)
-    period: CanonicalPeriod
+    period: CanonicalPeriod | None = None
     filters: list[AppliedFilter] = Field(default_factory=list)
     page: Annotated[int, Field(ge=1)]
     page_size: Annotated[int, Field(ge=1, le=500)]
     total: Annotated[int, Field(ge=0)]
-    data_updated_at: datetime
+    data_updated_at: datetime | None = None
     chart_data: list[dict[str, PublicScalar]] = Field(default_factory=list)
     table_data: list[dict[str, PublicScalar]] = Field(default_factory=list)
     correlation_id: Annotated[str, Field(pattern=_CORRELATION_ID)]

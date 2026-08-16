@@ -43,6 +43,7 @@ def get_engine() -> Engine:
         pool_pre_ping=True,
         pool_size=20,
         max_overflow=20,
+        pool_timeout=5,
     )
 
 
@@ -66,8 +67,8 @@ def _apply_statement_deadline(conn: Any, statement_timeout_ms: int | None) -> No
     if statement_timeout_ms is None:
         return
     conn.execute(
-        text("SET LOCAL statement_timeout = :statement_timeout_ms"),
-        {"statement_timeout_ms": int(statement_timeout_ms)},
+        text("SELECT set_config('statement_timeout', :statement_timeout_text, true)"),
+        {"statement_timeout_text": f"{int(statement_timeout_ms)}ms"},
     )
 
 
@@ -96,7 +97,10 @@ def fetch_rows(
             _apply_statement_deadline(conn, statement_timeout_ms)
             _ensure_request_deadline(started_at, request_timeout_ms)
             result = conn.execute(text(sql), params or {})
-        return [dict(row) for row in result.mappings()]
+            _ensure_request_deadline(started_at, request_timeout_ms)
+            rows = [dict(row) for row in result.mappings()]
+            _ensure_request_deadline(started_at, request_timeout_ms)
+        return rows
 
 
 def _reject_statement_stacking(sql: str) -> None:

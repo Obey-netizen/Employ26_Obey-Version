@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import db
 from db_config import (
     APPROVED_ANALYTICS_DATABASE,
     READ_ONLY_SESSION_OPTIONS,
@@ -58,7 +59,7 @@ cache:
         self.assertEqual(config.dbname, "Employ26")
         self.assertEqual(
             config.pg_connect_args(),
-            {"options": READ_ONLY_SESSION_OPTIONS},
+            {"options": READ_ONLY_SESSION_OPTIONS, "connect_timeout": 5},
         )
         self.assertIn("default_transaction_read_only=on", READ_ONLY_SESSION_OPTIONS)
 
@@ -79,6 +80,91 @@ cache:
         ):
             with self.assertRaisesRegex(RuntimeError, "数据库安全边界拒绝连接"):
                 DashboardDBConfig()
+
+    def test_fetch_rows_sets_statement_timeout_with_bound_text(self) -> None:
+        class _FakeResult:
+            def mappings(self) -> list[dict[str, object]]:
+                return [{"value": 1}]
+
+        class _FakeTransaction:
+            def __enter__(self) -> "_FakeTransaction":
+                return self
+
+            def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+                return None
+
+        class _FakeConnection:
+            def __init__(self) -> None:
+                self.calls: list[tuple[str, dict[str, object]]] = []
+
+            def begin(self) -> _FakeTransaction:
+                return _FakeTransaction()
+
+            def execute(self, sql: object, params: dict[str, object] | None = None) -> _FakeResult:
+                self.calls.append((str(sql), params or {}))
+                return _FakeResult()
+
+        class _FakeContext:
+            def __init__(self, connection: _FakeConnection) -> None:
+                self.connection = connection
+
+            def __enter__(self) -> _FakeConnection:
+                return self.connection
+
+            def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+                return None
+
+        class _FakeEngine:
+            def __init__(self) -> None:
+                self.connection = _FakeConnection()
+
+            def connect(self) -> _FakeContext:
+                return _FakeContext(self.connection)
+
+        fake_engine = _FakeEngine()
+        with patch("db.get_engine", return_value=fake_engine):
+            db.fetch_rows("SELECT 1 AS value", statement_timeout_ms=2500)
+
+        self.assertIn("set_config('statement_timeout'", fake_engine.connection.calls[0][0])
+        self.assertEqual(
+            fake_engine.connection.calls[0][1]["statement_timeout_text"],
+            "2500ms",
+        )
+
+    def test_fetch_rows_checks_total_deadline_through_materialization(self) -> None:
+        class _FakeResult:
+            def mappings(self) -> list[dict[str, object]]:
+                return [{"value": 1}]
+
+        class _FakeTransaction:
+            def __enter__(self) -> "_FakeTransaction":
+                return self
+
+            def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+                return None
+
+        class _FakeConnection:
+            def begin(self) -> _FakeTransaction:
+                return _FakeTransaction()
+
+            def execute(self, sql: object, params: dict[str, object] | None = None) -> _FakeResult:
+                return _FakeResult()
+
+        class _FakeContext:
+            def __enter__(self) -> _FakeConnection:
+                return _FakeConnection()
+
+            def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+                return None
+
+        class _FakeEngine:
+            def connect(self) -> _FakeContext:
+                return _FakeContext()
+
+        with patch("db.get_engine", return_value=_FakeEngine()):
+            with patch("db.monotonic", side_effect=[0.0, 0.0, 0.0, 0.0, 0.2]):
+                with self.assertRaisesRegex(TimeoutError, "数据库请求超过允许的总时限"):
+                    db.fetch_rows("SELECT 1 AS value", request_timeout_ms=100)
 
 
 if __name__ == "__main__":

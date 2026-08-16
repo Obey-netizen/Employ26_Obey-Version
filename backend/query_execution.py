@@ -2,54 +2,55 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
 import secrets
 
 from db import fetch_rows
 from query_contracts import DashboardQueryRequest, DashboardQueryResult
-from query_registry import QueryPlan
+from query_registry import QueryPlan, UnsupportedCapability, validate_request_against_plan
 
 _REQUEST_TIMEOUT_MS = 4_000
 _STATEMENT_TIMEOUT_MS = 2_500
-
-
-def _default_period() -> dict[str, object]:
-    today = date.today()
-    return {"kind": "custom", "start": today, "end": today}
 
 
 def _correlation_id() -> str:
     return "cor-" + secrets.token_hex(8)
 
 
-def _build_filter_clause(
-    plan: QueryPlan,
-    request: DashboardQueryRequest,
-) -> tuple[str, dict[str, object]]:
-    clauses: list[str] = []
-    params: dict[str, object] = {}
-
-    for item in request.filters:
-        binding = plan.filter_bindings[item.field]
-        clauses.append(binding.sql_clause)
-        params[binding.param_key] = list(item.values)
-
-    return (" WHERE " + " AND ".join(clauses)) if clauses else "", params
+def _format_rows(plan: QueryPlan, raw_rows: list[dict[str, object]]) -> list[dict[str, object]]:
+    rows: list[dict[str, object]] = []
+    for row in raw_rows:
+        item: dict[str, object] = {
+            "label": row[plan.label_column],
+            "value": int(row[plan.value_column]),
+        }
+        if plan.group_column is not None:
+            item["group"] = row[plan.group_column]
+        rows.append(item)
+    return rows
 
 
 def execute_dashboard_query(
     plan: QueryPlan,
     request: DashboardQueryRequest,
 ) -> DashboardQueryResult:
-    where_sql, params = _build_filter_clause(plan, request)
-    params["limit"] = request.page_size
-    params["offset"] = (request.page - 1) * request.page_size
+    validate_request_against_plan(plan, request)
+    params = {
+        "limit": request.page_size,
+        "offset": (request.page - 1) * request.page_size,
+    }
+    sort_key = request.sort
+    if sort_key not in plan.sort_sql:
+        raise UnsupportedCapability(f"当前组合不支持排序：{sort_key}")
 
+    select_columns = ", ".join(
+        [plan.label_column]
+        + ([plan.group_column] if plan.group_column is not None else [])
+        + [plan.value_column]
+    )
     sql = (
-        f"SELECT {plan.label_column} AS label, {plan.value_column} AS value "
-        f"FROM {plan.source_view}"
-        f"{where_sql} "
-        f"ORDER BY {plan.sort_sql[request.sort]} "
+        f"SELECT {select_columns} "
+        f"FROM {plan.source_view} "
+        f"ORDER BY {plan.sort_sql[sort_key]} "
         "LIMIT :limit OFFSET :offset"
     )
     raw_rows = fetch_rows(
@@ -58,16 +59,22 @@ def execute_dashboard_query(
         request_timeout_ms=_REQUEST_TIMEOUT_MS,
         statement_timeout_ms=_STATEMENT_TIMEOUT_MS,
     )
-    rows = [{"label": row["label"], "value": int(row["value"])} for row in raw_rows]
+    count_rows = fetch_rows(
+        f"SELECT COUNT(*) AS total FROM {plan.source_view}",
+        request_timeout_ms=_REQUEST_TIMEOUT_MS,
+        statement_timeout_ms=_STATEMENT_TIMEOUT_MS,
+    )
+    total = int(count_rows[0]["total"]) if count_rows else 0
+    rows = _format_rows(plan, raw_rows)
 
     return DashboardQueryResult(
         rows=rows,
-        period=request.period.model_dump(mode="python") if request.period else _default_period(),
-        filters=[item.model_dump(mode="python") for item in request.filters],
+        period=None,
+        filters=[],
         page=request.page,
         page_size=request.page_size,
-        total=len(rows),
-        data_updated_at=datetime.now(UTC),
+        total=total,
+        data_updated_at=None,
         chart_data=rows,
         table_data=rows,
         correlation_id=_correlation_id(),

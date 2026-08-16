@@ -70,12 +70,12 @@ export type DashboardQueryRow = Record<string, string | number | boolean | null>
 
 export interface DashboardQueryResult {
   rows: DashboardQueryRow[];
-  period: CanonicalPeriod;
+  period: CanonicalPeriod | null;
   filters: AppliedFilter[];
   page: number;
   page_size: number;
   total: number;
-  data_updated_at: string;
+  data_updated_at: string | null;
   chart_data: DashboardQueryRow[];
   table_data: DashboardQueryRow[];
   correlation_id: string;
@@ -88,34 +88,25 @@ export interface QueryError {
   retryable: boolean;
 }
 
-export interface DashboardCapabilityMetric {
-  id: string;
-  label: string;
-  unit: string;
-}
-
-export interface DashboardCapabilityGrouping {
-  id: string;
-  label: string;
+export interface DashboardCapabilityDefinition {
+  metric_id: string;
+  registry_query: string;
+  title: string;
   description: string;
-}
-
-export interface DashboardCapabilityFilter {
-  field: string;
-  label: string;
-  description: string;
+  metric_label: string;
+  metric_unit: string;
+  observation: string;
+  group_by: string | null;
+  filters: Array<{ field: string; label: string }>;
+  supported_sorts: DashboardSort[];
+  supported_charts: DashboardChartSelection[];
+  period_supported: boolean;
 }
 
 export interface DashboardCapabilityPayload {
   board_id: DashboardBoardId;
   title: string;
-  help_text: string;
-  metrics: DashboardCapabilityMetric[];
-  group_by: DashboardCapabilityGrouping[];
-  filters: DashboardCapabilityFilter[];
-  sorts: DashboardSort[];
-  chart_selection: DashboardChartSelection[];
-  table_columns: Array<{ key: string; label: string }>;
+  capabilities: DashboardCapabilityDefinition[];
 }
 
 export interface DistributionsResponse {
@@ -187,7 +178,6 @@ export interface GuangdongCitySpec {
 }
 
 export interface ResearchRegistryResponse {
-  version: string;
   city_mapping_version: string;
   metrics: ResearchMetricSpec[];
   variables: ResearchVariableSpec[];

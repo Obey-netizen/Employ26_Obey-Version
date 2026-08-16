@@ -13,7 +13,7 @@ from research_registry import (
     registry_payload,
     resolve_query,
 )
-from schemas.research import ResearchQueryResponse
+from schemas.research import ResearchQueryResponse, build_public_research_error
 
 
 class ResearchRegistryTests(unittest.TestCase):
@@ -75,7 +75,7 @@ class ResearchRegistryTests(unittest.TestCase):
 
         self.assertNotIn("source_view", rendered)
         self.assertNotIn("adapter_version", rendered)
-        self.assertEqual(payload["version"], "research-registry-2026-08-11-v3")
+        self.assertNotIn("version", payload)
 
     def test_public_response_drops_internal_query_metadata_but_preserves_registered_results(self) -> None:
         spec = resolve_query("recruitment_record_count", "source_platform")
@@ -95,6 +95,13 @@ class ResearchRegistryTests(unittest.TestCase):
         self.assertNotIn("source_columns", rendered)
         self.assertNotIn("adapter_version", rendered)
         self.assertNotIn("data_fingerprint", rendered)
+
+    def test_public_error_payload_uses_fixed_message_and_safe_correlation_id(self) -> None:
+        detail = build_public_research_error("sample_trace_unavailable")
+
+        self.assertEqual(detail["message"], "该查询的招聘信息样本当前不可用。")
+        self.assertTrue(str(detail["correlation_id"]).startswith("cor-"))
+        self.assertFalse("raw secret db path" in json.dumps(detail, ensure_ascii=False))
 
 
 if __name__ == "__main__":

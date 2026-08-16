@@ -77,13 +77,6 @@ function combinationName(registry: ResearchRegistryResponse | undefined, combina
   return `${metricName(registry, combination.metric)}，观察${variableName(registry, combination.observation)}${group}`;
 }
 
-function dataVersionName(dataVersion: string | undefined) {
-  if (!dataVersion || dataVersion === "materialized-view-refresh-version-unavailable") {
-    return "物化视图刷新版本尚未提供";
-  }
-  return dataVersion;
-}
-
 function errorMessage(payload: unknown, fallback: string) {
   if (!payload || typeof payload !== "object") return fallback;
   const detail = "detail" in payload ? payload.detail : null;
@@ -249,10 +242,14 @@ export function ResearchWorkspace({ id }: { id: string }) {
       : draft?.definition;
     const result = await executeResearchQuery(request);
     if (!result || !draft || !definition) return;
+    const executedAt = new Date(result.evidence.executed_at).toLocaleString("zh-CN");
+    const cityMappingText = result.evidence.city_mapping_version
+      ? `；城市映射版本 ${result.evidence.city_mapping_version}`
+      : "";
     const evidenceReference = {
       id: result.evidence.id,
       label: `${result.metric.name} · ${combinationName(registry, result.evidence.registry_query)}`,
-      note: `只读聚合视图（技术名称）${result.evidence.source_view}；结果指纹 ${result.evidence.data_fingerprint}；查询适配器版本 ${result.evidence.adapter_version}`,
+      note: `已登记查询组合 ${result.evidence.registry_query}；执行时间 ${executedAt}${cityMappingText}`,
     };
     const evidence = draft.evidence.some((item) => item.id === evidenceReference.id)
       ? draft.evidence
@@ -453,9 +450,9 @@ export function ResearchWorkspace({ id }: { id: string }) {
             ) : null}
             <dl className="result-metadata">
               <div><dt>指标与单位</dt><dd>{queryResult ? `${queryResult.metric.name} · ${queryResult.metric.unit}` : `${metricLabel} · 待查询`}</dd></div>
-              <div><dt>时间范围</dt><dd>{queryResult ? `${queryResult.evidence.context.date_range || "未设置"}（仅记录，未筛选）` : draft.definition.dateRange}</dd></div>
-              <div><dt>平台</dt><dd>{queryResult ? `${queryResult.evidence.context.platforms.join("、") || "全部平台"}（仅记录，未筛选）` : draft.definition.platforms.join("、")}</dd></div>
-              <div><dt>质量层</dt><dd>{queryResult ? (queryResult.evidence.context.quality_layers.map((item) => QUALITY_LAYER_LABELS[item as QualityLayer] ?? item).join("、") || "未选择") : (draft.definition.qualityLayers.map((item) => QUALITY_LAYER_LABELS[item]).join("、") || "未选择")}</dd></div>
+              <div><dt>时间范围</dt><dd>{queryResult ? `${lastQueryRequest?.context.date_range || "未设置"}（仅记录，未筛选）` : draft.definition.dateRange}</dd></div>
+              <div><dt>平台</dt><dd>{queryResult ? `${lastQueryRequest?.context.platforms.join("、") || "全部平台"}（仅记录，未筛选）` : draft.definition.platforms.join("、")}</dd></div>
+              <div><dt>质量层</dt><dd>{queryResult ? (lastQueryRequest?.context.quality_layers.map((item: string) => QUALITY_LAYER_LABELS[item as QualityLayer] ?? item).join("、") || "未选择") : (draft.definition.qualityLayers.map((item) => QUALITY_LAYER_LABELS[item]).join("、") || "未选择")}</dd></div>
               <div><dt>本次返回 / 全量分母</dt><dd>{queryResult ? `${formatNumber(queryResult.quality.returned_value)} / ${formatNumber(queryResult.quality.denominator)}` : "查询后显示"}</dd></div>
               <div><dt>可比性</dt><dd>{queryResult ? "完整月与平台筛选尚未应用" : "待完整性与平台集合核验"}</dd></div>
             </dl>
@@ -500,23 +497,21 @@ export function ResearchWorkspace({ id }: { id: string }) {
 }
 
 function EvidencePanel({ research, result, registry }: { research: Research; result: ResearchQueryResponse | null; registry?: ResearchRegistryResponse }) {
+  const executedAt = result ? new Date(result.evidence.executed_at).toLocaleString("zh-CN") : "查询后生成";
   return (
     <section>
       <p className="section-index">查询证据</p>
       <h2>核查查询结果的来源与样本</h2>
       <div className="inspector-ledger">
         <div><span>证据编号（技术标识）</span><strong>{result?.evidence.id ?? "查询后生成"}</strong></div>
-        <div><span>结果指纹（技术标识）</span><strong>{result?.evidence.data_fingerprint ?? "查询后生成"}</strong></div>
-        <div><span>只读聚合视图（技术名称）</span><strong>{result?.evidence.source_view ?? "查询后显示"}</strong></div>
         <div><span>查询组合</span><strong>{result ? `${combinationName(registry, result.evidence.registry_query)}（技术标识：${result.evidence.registry_query}）` : "查询后显示"}</strong></div>
-        <div><span>查询适配器版本</span><strong>{result?.evidence.adapter_version ?? registry?.adapter_version ?? "注册表尚未载入"}</strong></div>
-        <div><span>数据刷新版本</span><strong>{dataVersionName(result?.evidence.data_version)}</strong></div>
+        <div><span>查询执行时间</span><strong>{executedAt}</strong></div>
         <div><span>城市映射版本</span><strong>{result?.evidence.city_mapping_version ?? "本次结果不涉及城市映射"}</strong></div>
         <div><span>当前研究保存的证据引用</span><strong>{research.evidence.length} 项</strong></div>
       </div>
       <div className="inspector-callout">
         <BookOpenCheck aria-hidden="true" />
-        <p>{result ? `来源字段（技术标识）：${result.evidence.source_columns.join("、")}。招聘信息样本与质量账本共享同一证据编号。结果指纹用于识别返回聚合变化，但不能替代正式数据快照版本。` : "应用一个已登记且受支持的变量组合后，这里显示只读聚合视图、来源字段、查询适配器版本和样本定位信息。"}</p>
+        <p>{result ? "招聘信息样本与质量账本共享同一证据编号。浏览器只显示已登记查询组合、执行时间和城市映射版本，不暴露内部视图名或服务端元数据。" : "应用一个已登记且受支持的变量组合后，这里显示公开证据编号、已登记查询组合和样本定位信息。"}</p>
       </div>
     </section>
   );

@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import secrets
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 
 from research_registry import UnsupportedResearchQuery
 from schemas.research import (
+    build_public_research_error,
     ResearchQueryRequest,
     ResearchQueryResponse,
     ResearchSampleRequest,
@@ -17,15 +17,6 @@ from schemas.research import (
 from service_research import ResearchQueryService
 
 router = APIRouter(prefix="/api/research", tags=["research"])
-
-
-def _public_error(code: str, message: str) -> dict[str, str | bool]:
-    return {
-        "code": code,
-        "message": message,
-        "correlation_id": "cor-" + secrets.token_hex(8),
-        "retryable": False,
-    }
 
 
 def get_service() -> ResearchQueryService:
@@ -51,7 +42,7 @@ def query(
     except UnsupportedResearchQuery as exc:
         raise HTTPException(
             status_code=422,
-            detail=_public_error("unsupported_research_query", str(exc)),
+            detail=build_public_research_error("unsupported_research_query"),
         ) from exc
 
 
@@ -67,10 +58,10 @@ def samples(
     except UnsupportedResearchQuery as exc:
         raise HTTPException(
             status_code=422,
-            detail=_public_error("unsupported_research_query", str(exc)),
+            detail=build_public_research_error("unsupported_research_query"),
         ) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=422,
-            detail=_public_error("sample_trace_unavailable", str(exc)),
+            detail=build_public_research_error("sample_trace_unavailable"),
         ) from exc

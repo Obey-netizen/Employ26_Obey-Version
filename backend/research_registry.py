@@ -234,7 +234,6 @@ def registry_payload(city_mapping_version: str, cities: list[dict[str, str]]) ->
             "sample_supported": spec.sample_strategy != "unavailable",
         })
     return {
-        "version": REGISTRY_VERSION,
         "city_mapping_version": city_mapping_version,
         "metrics": [asdict(item) for item in METRICS.values()],
         "variables": [

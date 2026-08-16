@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -102,3 +103,18 @@ class ResearchSampleResponse(BaseModel):
     rows: list[ResearchSampleRow]
     limit: int
     note: str
+
+
+_PUBLIC_RESEARCH_ERROR_MESSAGES = {
+    "unsupported_research_query": "当前请求的研究组合未登记为公开只读能力。",
+    "sample_trace_unavailable": "该查询的招聘信息样本当前不可用。",
+}
+
+
+def build_public_research_error(code: str) -> dict[str, str | bool]:
+    return {
+        "code": code,
+        "message": _PUBLIC_RESEARCH_ERROR_MESSAGES.get(code, "研究查询当前不可用。"),
+        "correlation_id": "cor-" + secrets.token_hex(8),
+        "retryable": False,
+    }
