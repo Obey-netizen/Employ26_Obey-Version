@@ -19,11 +19,27 @@ describe("ObeyCoreLoopDemo", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "进入数据中心" }));
 
-    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(8);
+    expect(screen.getByRole("navigation", { name: "数据中心分析板块" }).querySelectorAll("button")).toHaveLength(8);
 
     fireEvent.click(screen.getByRole("button", { name: "查看招聘数据 Demo" }));
 
     expect(screen.getByRole("heading", { name: "招聘数据" })).toBeTruthy();
+  });
+
+  it("updates the data-center preview when a vertical board navigation item is selected", () => {
+    render(<ObeyCoreLoopDemo />);
+
+    fireEvent.click(screen.getByRole("button", { name: "进入数据中心" }));
+
+    expect(screen.getByRole("navigation", { name: "数据中心分析板块" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "招聘数据" })).toBeTruthy();
+    expect(screen.getByText("2026 年上半年 · 广州、深圳、佛山 · 制造业")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "选择技能需求" }));
+
+    expect(screen.getByRole("heading", { name: "技能需求" })).toBeTruthy();
+    expect(screen.getByText("Demo 预览仅用于确认信息架构，不代表正式查询结果。" )).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "查看招聘数据 Demo" })).toBeNull();
   });
 
   it("applies conditions only after the explicit query action", () => {
