@@ -44,6 +44,7 @@ export interface Research {
   interpretation: string;
   evidence: EvidenceReference[];
   versions: ResearchVersions;
+  analysisBlocks: AnalysisBlock[];
   snapshots: ResearchSnapshot[];
 }
 
@@ -158,6 +159,8 @@ export function createResearch(input: ResearchInput): Research {
       metricDictionary: "v0.3-draft",
       application: "Employ26-v0.3",
     },
+    analysisBlocks: [],
     snapshots: [],
   };
 }
+import type { AnalysisBlock } from "./analysis-block";
