@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-REGISTRY_VERSION = "research-registry-2026-08-11-v2"
+REGISTRY_VERSION = "research-registry-2026-08-11-v3"
 ADAPTER_VERSION = "mv-dash-adapter-2026-08-11-v2"
 
 
@@ -230,13 +230,11 @@ def registry_payload(city_mapping_version: str, cities: list[dict[str, str]]) ->
             "metric": spec.metric,
             "observation": spec.observation,
             "group_by": spec.group_by,
-            "source_view": spec.source_view,
             "completeness": spec.completeness,
             "sample_supported": spec.sample_strategy != "unavailable",
         })
     return {
         "version": REGISTRY_VERSION,
-        "adapter_version": ADAPTER_VERSION,
         "city_mapping_version": city_mapping_version,
         "metrics": [asdict(item) for item in METRICS.values()],
         "variables": [

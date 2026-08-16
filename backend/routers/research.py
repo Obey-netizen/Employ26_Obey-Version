@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -16,6 +17,15 @@ from schemas.research import (
 from service_research import ResearchQueryService
 
 router = APIRouter(prefix="/api/research", tags=["research"])
+
+
+def _public_error(code: str, message: str) -> dict[str, str | bool]:
+    return {
+        "code": code,
+        "message": message,
+        "correlation_id": "cor-" + secrets.token_hex(8),
+        "retryable": False,
+    }
 
 
 def get_service() -> ResearchQueryService:
@@ -39,7 +49,10 @@ def query(
     try:
         return service.execute(request)
     except UnsupportedResearchQuery as exc:
-        raise HTTPException(status_code=422, detail={"code": "unsupported_research_query", "message": str(exc)}) from exc
+        raise HTTPException(
+            status_code=422,
+            detail=_public_error("unsupported_research_query", str(exc)),
+        ) from exc
 
 
 @router.post("/samples", response_model=ResearchSampleResponse)
@@ -52,6 +65,12 @@ def samples(
     try:
         return service.get_samples(request)
     except UnsupportedResearchQuery as exc:
-        raise HTTPException(status_code=422, detail={"code": "unsupported_research_query", "message": str(exc)}) from exc
+        raise HTTPException(
+            status_code=422,
+            detail=_public_error("unsupported_research_query", str(exc)),
+        ) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail={"code": "sample_trace_unavailable", "message": str(exc)}) from exc
+        raise HTTPException(
+            status_code=422,
+            detail=_public_error("sample_trace_unavailable", str(exc)),
+        ) from exc

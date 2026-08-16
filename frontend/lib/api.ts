@@ -88,6 +88,36 @@ export interface QueryError {
   retryable: boolean;
 }
 
+export interface DashboardCapabilityMetric {
+  id: string;
+  label: string;
+  unit: string;
+}
+
+export interface DashboardCapabilityGrouping {
+  id: string;
+  label: string;
+  description: string;
+}
+
+export interface DashboardCapabilityFilter {
+  field: string;
+  label: string;
+  description: string;
+}
+
+export interface DashboardCapabilityPayload {
+  board_id: DashboardBoardId;
+  title: string;
+  help_text: string;
+  metrics: DashboardCapabilityMetric[];
+  group_by: DashboardCapabilityGrouping[];
+  filters: DashboardCapabilityFilter[];
+  sorts: DashboardSort[];
+  chart_selection: DashboardChartSelection[];
+  table_columns: Array<{ key: string; label: string }>;
+}
+
 export interface DistributionsResponse {
   platform: DistributionItem[];
   city_top15: DistributionItem[];
@@ -146,7 +176,6 @@ export interface ResearchCombinationSpec {
   metric: string;
   observation: string;
   group_by: string;
-  source_view: string;
   completeness: string;
   sample_supported: boolean;
 }
@@ -159,7 +188,6 @@ export interface GuangdongCitySpec {
 
 export interface ResearchRegistryResponse {
   version: string;
-  adapter_version: string;
   city_mapping_version: string;
   metrics: ResearchMetricSpec[];
   variables: ResearchVariableSpec[];
@@ -201,15 +229,9 @@ export interface ResearchQueryResponse {
   points: ResearchQueryPoint[];
   evidence: {
     id: string;
-    source_view: string;
-    source_columns: string[];
     registry_query: string;
-    adapter_version: string;
-    data_version: string;
-    data_fingerprint: string;
     city_mapping_version: string | null;
     executed_at: string;
-    context: ResearchQueryContext;
   };
   quality: {
     denominator: number;

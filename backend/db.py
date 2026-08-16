@@ -7,10 +7,18 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from time import monotonic
 from typing import Any
 
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import Engine
+try:
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.engine import Engine
+except ModuleNotFoundError:  # pragma: no cover - exercised only in test env without SQLAlchemy
+    create_engine = None
+    Engine = Any
+
+    def text(sql: str) -> str:
+        return sql
 
 from db_config import get_db_config
 
@@ -25,6 +33,8 @@ def get_engine() -> Engine:
     Returns:
         Engine: 进程内共享的 SQLAlchemy engine。
     """
+    if create_engine is None:
+        raise ModuleNotFoundError("sqlalchemy is required for live database access")
     config = get_db_config()
     url = config.pg_sqlalchemy_url()
     return create_engine(
@@ -44,7 +54,30 @@ def _validate_read_query(sql: str) -> None:
         raise ValueError("数据库访问层仅允许只读 SELECT／WITH 查询")
 
 
-def fetch_rows(sql: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+def _ensure_request_deadline(started_at: float, request_timeout_ms: int | None) -> None:
+    if request_timeout_ms is None:
+        return
+    elapsed_ms = (monotonic() - started_at) * 1000
+    if elapsed_ms > request_timeout_ms:
+        raise TimeoutError("数据库请求超过允许的总时限")
+
+
+def _apply_statement_deadline(conn: Any, statement_timeout_ms: int | None) -> None:
+    if statement_timeout_ms is None:
+        return
+    conn.execute(
+        text("SET LOCAL statement_timeout = :statement_timeout_ms"),
+        {"statement_timeout_ms": int(statement_timeout_ms)},
+    )
+
+
+def fetch_rows(
+    sql: str,
+    params: dict[str, Any] | None = None,
+    *,
+    request_timeout_ms: int | None = None,
+    statement_timeout_ms: int | None = None,
+) -> list[dict[str, Any]]:
     """执行 SELECT 并返回字典行列表。
 
     Args:
@@ -55,8 +88,14 @@ def fetch_rows(sql: str, params: dict[str, Any] | None = None) -> list[dict[str,
         list[dict]: 每行以列名为键的字典。
     """
     _validate_read_query(sql)
+    started_at = monotonic()
+    _ensure_request_deadline(started_at, request_timeout_ms)
     with get_engine().connect() as conn:
-        result = conn.execute(text(sql), params or {})
+        _ensure_request_deadline(started_at, request_timeout_ms)
+        with conn.begin():
+            _apply_statement_deadline(conn, statement_timeout_ms)
+            _ensure_request_deadline(started_at, request_timeout_ms)
+            result = conn.execute(text(sql), params or {})
         return [dict(row) for row in result.mappings()]
 
 

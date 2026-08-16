@@ -1,14 +1,19 @@
 from __future__ import annotations
 
+import json
 import unittest
 
+from city_mapping import city_registry_payload
+from research_core import shape_research_result
 from research_registry import (
     METRICS,
     QUERY_SPECS,
     VARIABLES,
     UnsupportedResearchQuery,
+    registry_payload,
     resolve_query,
 )
+from schemas.research import ResearchQueryResponse
 
 
 class ResearchRegistryTests(unittest.TestCase):
@@ -63,6 +68,33 @@ class ResearchRegistryTests(unittest.TestCase):
             resolve_query("recruitment_record_count", "work_city; DROP TABLE x")
         with self.assertRaises(UnsupportedResearchQuery):
             resolve_query("recruitment_record_count", "publish_month", "work_city")
+
+    def test_public_registry_payload_hides_internal_sources(self) -> None:
+        payload = registry_payload("city-map-v1", city_registry_payload())
+        rendered = json.dumps(payload, ensure_ascii=False)
+
+        self.assertNotIn("source_view", rendered)
+        self.assertNotIn("adapter_version", rendered)
+        self.assertEqual(payload["version"], "research-registry-2026-08-11-v3")
+
+    def test_public_response_drops_internal_query_metadata_but_preserves_registered_results(self) -> None:
+        spec = resolve_query("recruitment_record_count", "source_platform")
+        raw = shape_research_result(
+            spec,
+            [{"label": "51job", "value": 12}],
+            20,
+            {"quality_layers": []},
+        )
+
+        response = ResearchQueryResponse(**raw).model_dump(mode="json")
+        rendered = json.dumps(response, ensure_ascii=False)
+
+        self.assertEqual(response["points"][0]["label"], "51job")
+        self.assertEqual(response["evidence"]["registry_query"], spec.id)
+        self.assertNotIn("source_view", rendered)
+        self.assertNotIn("source_columns", rendered)
+        self.assertNotIn("adapter_version", rendered)
+        self.assertNotIn("data_fingerprint", rendered)
 
 
 if __name__ == "__main__":
