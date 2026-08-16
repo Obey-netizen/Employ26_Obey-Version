@@ -23,6 +23,12 @@ export interface AnalysisBlockOptions {
   userNote?: string;
 }
 
+export type AnalysisBlockPatch = Pick<AnalysisBlockOptions, "title" | "userNote">;
+
+export type AnalysisBlockRevisionOutcome =
+  | { code: "updated"; block: AnalysisBlock }
+  | { code: "revision_conflict"; current: AnalysisBlock; recoverableInput: AnalysisBlockPatch };
+
 function cloneRows(rows: DashboardQueryRow[]): DashboardQueryRow[] {
   return structuredClone(rows);
 }
@@ -51,5 +57,25 @@ export function createAnalysisBlock(
     },
     tableReference: { rows: cloneRows(result.table_data) },
     chartReference: { rows: cloneRows(result.chart_data) },
+  };
+}
+
+export function reviseAnalysisBlock(
+  block: AnalysisBlock,
+  patch: AnalysisBlockPatch,
+  expectedRevision: number,
+): AnalysisBlockRevisionOutcome {
+  if (block.revision !== expectedRevision) {
+    return { code: "revision_conflict", current: block, recoverableInput: patch };
+  }
+
+  return {
+    code: "updated",
+    block: {
+      ...block,
+      title: patch.title?.trim() || block.title,
+      userNote: patch.userNote?.trim() ?? block.userNote,
+      revision: block.revision + 1,
+    },
   };
 }

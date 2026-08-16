@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAnalysisBlock } from "../lib/analysis-block";
+import { createAnalysisBlock, reviseAnalysisBlock } from "../lib/analysis-block";
 import type { QueryState } from "../lib/data-center/query-state";
 
 const successfulState: QueryState = {
@@ -32,5 +32,16 @@ describe("createAnalysisBlock", () => {
     expect(block.title).toBe("深圳市招聘记录");
     expect(block.tableReference.rows[0].value).toBe(12);
     expect(block.queryReference.filters).toEqual([{ field: "platform", label: "来源平台", values: ["前程无忧"] }]);
+  });
+
+  it("returns the user's draft unchanged when a stale revision attempts an update", () => {
+    const block = createAnalysisBlock(successfulState);
+    const outcome = reviseAnalysisBlock(block, { userNote: "保留这段未保存说明" }, 0);
+
+    expect(outcome).toEqual({
+      code: "revision_conflict",
+      recoverableInput: { userNote: "保留这段未保存说明" },
+      current: block,
+    });
   });
 });
