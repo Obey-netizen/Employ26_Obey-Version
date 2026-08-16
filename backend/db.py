@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from threading import Event, Thread
 from time import monotonic
 from typing import Any
 
@@ -72,6 +73,40 @@ def _apply_statement_deadline(conn: Any, statement_timeout_ms: int | None) -> No
     )
 
 
+def _connect_with_request_deadline(engine: Engine, request_timeout_ms: int | None) -> Any:
+    if request_timeout_ms is None:
+        return engine.connect()
+
+    finished = Event()
+    timed_out = Event()
+    result: dict[str, Any] = {}
+    failure: dict[str, BaseException] = {}
+
+    def _open_connection() -> None:
+        try:
+            conn = engine.connect()
+        except BaseException as exc:  # pragma: no cover - exercised via fake engines in tests
+            failure["exc"] = exc
+        else:
+            if timed_out.is_set():
+                close = getattr(conn, "close", None)
+                if callable(close):
+                    close()
+            else:
+                result["conn"] = conn
+        finally:
+            finished.set()
+
+    thread = Thread(target=_open_connection, daemon=True)
+    thread.start()
+    if not finished.wait(request_timeout_ms / 1000):
+        timed_out.set()
+        raise TimeoutError("数据库请求超过允许的总时限")
+    if "exc" in failure:
+        raise failure["exc"]
+    return result["conn"]
+
+
 def fetch_rows(
     sql: str,
     params: dict[str, Any] | None = None,
@@ -91,7 +126,7 @@ def fetch_rows(
     _validate_read_query(sql)
     started_at = monotonic()
     _ensure_request_deadline(started_at, request_timeout_ms)
-    with get_engine().connect() as conn:
+    with _connect_with_request_deadline(get_engine(), request_timeout_ms) as conn:
         _ensure_request_deadline(started_at, request_timeout_ms)
         with conn.begin():
             _apply_statement_deadline(conn, statement_timeout_ms)

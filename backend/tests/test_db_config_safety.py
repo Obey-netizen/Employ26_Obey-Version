@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -165,6 +166,39 @@ cache:
             with patch("db.monotonic", side_effect=[0.0, 0.0, 0.0, 0.0, 0.2]):
                 with self.assertRaisesRegex(TimeoutError, "数据库请求超过允许的总时限"):
                     db.fetch_rows("SELECT 1 AS value", request_timeout_ms=100)
+
+    def test_fetch_rows_connection_acquisition_honors_remaining_budget_instead_of_waiting_fixed_timeout(self) -> None:
+        class _FakeConnection:
+            def __enter__(self) -> "_FakeConnection":
+                return self
+
+            def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+                return None
+
+            def begin(self) -> "_FakeConnection":
+                return self
+
+            def execute(self, sql: object, params: dict[str, object] | None = None) -> object:
+                raise AssertionError("timed-out acquisition must not reach execute")
+
+            def mappings(self) -> list[dict[str, object]]:
+                return [{"value": 1}]
+
+            def close(self) -> None:
+                return None
+
+        class _FakeEngine:
+            def connect(self) -> _FakeConnection:
+                time.sleep(4.1)
+                return _FakeConnection()
+
+        started_at = time.monotonic()
+        with patch("db.get_engine", return_value=_FakeEngine()):
+            with self.assertRaisesRegex(TimeoutError, "数据库请求超过允许的总时限"):
+                db.fetch_rows("SELECT 1 AS value", request_timeout_ms=500)
+        elapsed = time.monotonic() - started_at
+
+        self.assertLess(elapsed, 2.0)
 
 
 if __name__ == "__main__":

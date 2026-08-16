@@ -385,3 +385,75 @@ Unrelated files still intentionally untouched:
 
 - `frontend/next-env.d.ts`
 - `docs/superpowers/plans/2026-08-15-obey-version-update.md`
+
+## Scoped re-review round 2 follow-up (2026-08-16)
+
+### Finding fixed in this round
+
+1. Deadline-bounded connection acquisition
+   - `backend/db.py` now enforces `request_timeout_ms` during physical/pool connection acquisition instead of only after `engine.connect()` returns.
+   - The helper opens the connection on a daemon thread, returns promptly when the remaining request budget expires, and closes the connection if it completes after timeout.
+   - This preserves all prior round-1 fixes:
+     - bound `set_config('statement_timeout', ...)`
+     - plan provenance rejection
+     - stable public capability ids
+     - shared remaining-budget logic at the executor level
+
+### TDD evidence for scoped re-review round 2
+
+#### RED
+
+Command:
+
+```text
+python -m unittest tests.test_db_config_safety -v
+```
+
+Observed expected failure before the fix:
+
+- `test_fetch_rows_connection_acquisition_honors_remaining_budget_instead_of_waiting_fixed_timeout` failed because `db.fetch_rows(..., request_timeout_ms=500)` waited the full fake `4.1` seconds inside connection acquisition before timing out.
+
+Result:
+
+- exit code `1`
+
+#### GREEN
+
+Focused DB verification:
+
+```text
+python -m unittest tests.test_db_config_safety -v
+```
+
+Result:
+
+- `7/7` tests passed
+- exit code `0`
+
+Affected interaction verification:
+
+```text
+python -m unittest tests.test_query_execution tests.test_db_config_safety -v
+```
+
+Result:
+
+- `13/13` tests passed
+- exit code `0`
+
+Full backend verification:
+
+```text
+python -m unittest discover -s tests -v
+```
+
+Result:
+
+- `40/40` tests passed
+- exit code `0`
+
+### Files changed in scoped re-review round 2
+
+- `backend/db.py`
+- `backend/tests/test_db_config_safety.py`
+- `.superpowers/sdd/2026-08-15-obey-version-update/task-3-report.md`
