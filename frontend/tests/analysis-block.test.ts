@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAnalysisBlock, reviseAnalysisBlock } from "../lib/analysis-block";
+import { createAnalysisBlock, removeAnalysisBlock, reviseAnalysisBlock } from "../lib/analysis-block";
 import type { QueryState } from "../lib/data-center/query-state";
 
 const successfulState: QueryState = {
@@ -43,5 +43,11 @@ describe("createAnalysisBlock", () => {
       recoverableInput: { userNote: "保留这段未保存说明" },
       current: block,
     });
+  });
+
+  it("removes only the selected frozen block", () => {
+    const first = createAnalysisBlock(successfulState);
+    const second = createAnalysisBlock(successfulState);
+    expect(removeAnalysisBlock([first, second], first.id)).toEqual([second]);
   });
 });

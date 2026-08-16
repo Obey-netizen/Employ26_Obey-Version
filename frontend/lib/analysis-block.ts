@@ -79,3 +79,7 @@ export function reviseAnalysisBlock(
     },
   };
 }
+
+export function removeAnalysisBlock(blocks: AnalysisBlock[], blockId: string): AnalysisBlock[] {
+  return blocks.filter((block) => block.id !== blockId);
+}
