@@ -1,7 +1,5 @@
 # Employ26 v0.3 Research Export Jobs Implementation Plan
 
-> **Superseded for the confirmed OBEY iteration:** [2026-08-15-obey-version-update.md](2026-08-15-obey-version-update.md) governs the capability-matrix gate and subsequent work. This document remains historical context only.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a server-authoritative, snapshot-based export center that creates traceable Markdown, CSV, and PDF artifacts without changing the read-only recruitment database.
