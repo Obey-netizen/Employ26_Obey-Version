@@ -7,6 +7,7 @@ from datetime import date, datetime, timezone
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from docx import Document
@@ -42,6 +43,12 @@ def _safe_text(value: object) -> str:
     return "'" + text if text[:1] in _FORMULA_PREFIXES else text
 
 
+def _paragraph_text(value: object) -> str:
+    """Preserve dynamic values as literal text in ReportLab Paragraph markup."""
+
+    return escape(_safe_text(value))
+
+
 def _rows(block: ResearchAnalysisBlock) -> tuple[list[str], list[dict[str, object]]]:
     rows = block.table_reference.get("rows", [])
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
@@ -72,14 +79,14 @@ def render_pdf(*, research_id: str, blocks: list[ResearchAnalysisBlock]) -> Docu
     story: list[object] = [Paragraph("研究分析块导出", title), Spacer(1, 6), Paragraph("导出范围：服务端冻结的研究分析块；不包含内部查询标识、关联编号或浏览器提交的数据。", body), Spacer(1, 10)]
     for number, block in enumerate(blocks, start=1):
         columns, rows = _rows(block)
-        story += [Paragraph(f"{number}. {_safe_text(block.title)}", heading)]
-        story += [Paragraph(f"研究 ID：{_safe_text(research_id)}", body)]
-        story += [Paragraph(f"分析块 ID：{_safe_text(block.id)}", body)]
+        story += [Paragraph(f"{number}. {_paragraph_text(block.title)}", heading)]
+        story += [Paragraph(f"研究 ID：{_paragraph_text(research_id)}", body)]
+        story += [Paragraph(f"分析块 ID：{_paragraph_text(block.id)}", body)]
         if block.user_note:
-            story += [Paragraph(f"人工说明：{_safe_text(block.user_note)}", body)]
-        data = [[Paragraph(_safe_text(column), body) for column in columns]]
+            story += [Paragraph(f"人工说明：{_paragraph_text(block.user_note)}", body)]
+        data = [[Paragraph(_paragraph_text(column), body) for column in columns]]
         for row in rows:
-            data.append([Paragraph(_safe_text(row.get(column, "")), body) for column in columns])
+            data.append([Paragraph(_paragraph_text(row.get(column, "")), body) for column in columns])
         if columns:
             widths = [170 * mm / len(columns)] * len(columns)
             table = Table(data, colWidths=widths, repeatRows=1)

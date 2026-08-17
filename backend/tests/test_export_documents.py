@@ -26,6 +26,18 @@ class DocumentExportTests(unittest.TestCase):
         self.assertIn(self.block.title, "\n".join(page.extract_text() or "" for page in reader.pages))
         self.assertNotIn("cor-xlsx-test", artifact.content.decode("latin-1", errors="ignore"))
 
+    def test_pdf_renders_markup_like_source_ids_as_literal_text(self) -> None:
+        """Leaving source IDs as Paragraph markup would alter their displayed identity."""
+
+        research_id = "r<b>bold</b>&amp;"
+        block_id = "blk<i>literal</i>&amp;"
+        block = self.block.model_copy(update={"id": block_id})
+        artifact = render_pdf(research_id=research_id, blocks=[block])
+        text = "\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(artifact.content)).pages)
+
+        self.assertIn(f"研究 ID：{research_id}", text)
+        self.assertIn(f"分析块 ID：{block_id}", text)
+
     def test_docx_is_openable_and_preserves_safe_text_as_text(self) -> None:
         artifact = render_docx(research_id="research-documents", blocks=[self.block])
 

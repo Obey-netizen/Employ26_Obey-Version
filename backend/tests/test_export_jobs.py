@@ -102,6 +102,11 @@ class ExportJobRouterTests(unittest.TestCase):
 
         query = self.client.post("/api/data-center/query", json=make_request().model_dump(mode="json"))
         block = self.client.post("/api/research/r4/blocks", json={"source_id": query.json()["frozen_source_id"]})
+        raw_block = self.app.state.research_analysis_blocks._blocks_by_research["r4"][0]
+        raw_block["query_reference"].update({
+            "servicePath": "internal-service-path-sentinel",
+            "downloadToken": "download-token-sentinel",
+        })
         expected = {
             "markdown": ("text/markdown; charset=utf-8", "research-analysis.md"),
             "csv": ("text/csv; charset=utf-8", "research-analysis.csv"),
@@ -131,6 +136,9 @@ class ExportJobRouterTests(unittest.TestCase):
                 text = "\n".join(page.extract_text() or "" for page in reader.pages)
                 self.assertIn("研究 ID：r4", text)
                 self.assertIn(f"分析块 ID：{block.json()['id']}", text)
+                self.assertNotIn("cor-export-job-test", text)
+                self.assertNotIn("internal-service-path-sentinel", text)
+                self.assertNotIn("download-token-sentinel", text)
 
 
 if __name__ == "__main__":
