@@ -25,10 +25,7 @@ describe("ResearchAnalysisBlocks", () => {
     }) as unknown as typeof fetch;
     render(<ResearchAnalysisBlocks researchId="research-123" initialItems={[block]} request={request} />);
 
-    expect(screen.getByRole("link", { name: "下载 CSV：广东城市招聘量" })).toHaveAttribute(
-      "href",
-      "/api/research/research-123/blocks/blk-1/export.csv",
-    );
+    expect(screen.queryByRole("link", { name: "下载 CSV：广东城市招聘量" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "编辑分析块：广东城市招聘量" }));
     fireEvent.change(screen.getByLabelText("分析块标题"), { target: { value: "已复核招聘量" } });
@@ -56,8 +53,13 @@ describe("ResearchAnalysisBlocks", () => {
     }) as unknown as typeof fetch;
     render(<ResearchAnalysisBlocks researchId="research-123" initialItems={[block]} request={request} />);
 
+    expect(screen.queryByRole("link", { name: "下载 CSV：广东城市招聘量" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "创建 CSV 导出任务" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "获取 CSV 下载链接" })).toBeVisible());
+    expect(request).toHaveBeenCalledWith("/api/exports/jobs", expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({ research_id: "research-123", block_id: "blk-1", format: "csv" }),
+    }));
     fireEvent.click(screen.getByRole("button", { name: "获取 CSV 下载链接" }));
     await waitFor(() => expect(screen.getByRole("link", { name: "下载 CSV" })).toHaveAttribute("href", "/api/exports/downloads/dl-token"));
   });

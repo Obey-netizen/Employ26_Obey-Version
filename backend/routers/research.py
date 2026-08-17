@@ -5,9 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse
 
-from export_csv import render_csv
 from frozen_query_sources import FrozenQuerySourceStore
 from research_analysis_blocks import (
     CreateResearchAnalysisBlock,
@@ -148,37 +147,3 @@ def remove_analysis_block(
     if remaining is None:
         raise HTTPException(status_code=404, detail="研究或分析块不存在")
     return {"items": remaining}
-
-
-@router.get("/{research_id}/blocks/{block_id}/export.csv")
-def export_analysis_block_csv(
-    research_id: str,
-    block_id: str,
-    block_store: ResearchAnalysisBlockStore = Depends(get_analysis_block_store),
-) -> Response:
-    """Render a downloadable CSV strictly from a server-owned frozen analysis block."""
-
-    block = next((item for item in block_store.list(research_id) if item.id == block_id), None)
-    if block is None:
-        raise HTTPException(status_code=404, detail="研究或分析块不存在")
-    rows = block.table_reference.get("rows", [])
-    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
-        raise HTTPException(status_code=409, detail="冻结分析块的表格数据无效")
-    columns = list(dict.fromkeys(column for row in rows for column in row if isinstance(column, str)))
-    filters = block.query_reference.get("filters", [])
-    applied_filters = {
-        str(item.get("field")): list(item.get("values", []))
-        for item in filters
-        if isinstance(item, dict) and isinstance(item.get("values"), list)
-    }
-    artifact = render_csv(
-        title=block.title,
-        columns=columns,
-        rows=rows,
-        applied_filters=applied_filters,
-    )
-    return Response(
-        content=artifact.content,
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="analysis-block-{block.id}.csv"'},
-    )

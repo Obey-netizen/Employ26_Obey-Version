@@ -123,7 +123,6 @@ export function ResearchAnalysisBlocks({ researchId, initialItems, request = fet
         <strong>{block.title}</strong>
         <span>{block.tableReference.rows.length} 行冻结表格结果 · 修订 {block.revision}</span>
         {block.userNote ? <p>{block.userNote}</p> : null}
-        <a href={`${blockPath(researchId, block.id)}/export.csv`} download aria-label={`下载 CSV：${block.title}`}>下载 CSV</a>
         <button type="button" onClick={() => void createExportJob(block, "markdown")} disabled={exportingBlockId === block.id}>
           {exportingBlockId === block.id ? "正在创建 Markdown 导出任务" : "创建 Markdown 导出任务"}
         </button>

@@ -60,13 +60,8 @@ class ResearchAnalysisBlocksRouterTests(unittest.TestCase):
         self.assertEqual(listed.status_code, 200)
         self.assertEqual(listed.json()["items"], [payload])
 
-        export = self.client.get(f"/api/research/research-123/blocks/{payload['id']}/export.csv")
-        self.assertEqual(export.status_code, 200)
-        self.assertEqual(export.headers["content-type"], "text/csv; charset=utf-8")
-        self.assertIn("attachment", export.headers["content-disposition"])
-        self.assertTrue(export.content.startswith(b"\xef\xbb\xbf"))
-        self.assertIn("label,value", export.content.decode("utf-8"))
-        self.assertIn("深圳市,12", export.content.decode("utf-8"))
+        direct_export = self.client.get(f"/api/research/research-123/blocks/{payload['id']}/export.csv")
+        self.assertEqual(direct_export.status_code, 404)
 
         revised = self.client.patch(
             f"/api/research/research-123/blocks/{payload['id']}",

@@ -10,6 +10,7 @@ from typing import Callable, Literal
 
 ExportStage = Literal["queued", "generating", "completed", "failed", "cancelled", "expired"]
 ExportFormat = Literal["markdown", "csv", "pdf"]
+_TERMINAL_STAGES: frozenset[ExportStage] = frozenset({"cancelled", "expired"})
 
 
 class ExportUnavailable(RuntimeError):
@@ -72,6 +73,8 @@ class ExportJobStore:
     def store_artifact(self, job_id: str, artifact: ExportArtifact) -> ExportJob:
         """Persist an already rendered artifact and make its job downloadable."""
 
+        if self._require(job_id).stage in _TERMINAL_STAGES:
+            raise ExportUnavailable("已取消或已过期导出任务不能恢复为已完成")
         self._artifacts[job_id] = artifact
         return self.complete(job_id)
 
@@ -106,7 +109,11 @@ class ExportJobStore:
             raise ExportUnavailable("下载授权不存在或已失效")
         job_id, authorization_expires_at = authorization
         job = self._require(job_id)
-        if self._now() >= authorization_expires_at or self._now() >= job.expires_at:
+        if (
+            job.stage != "completed"
+            or self._now() >= authorization_expires_at
+            or self._now() >= job.expires_at
+        ):
             self._download_tokens.pop(token, None)
             raise ExportUnavailable("下载授权不存在或已失效")
         try:
@@ -120,8 +127,17 @@ class ExportJobStore:
         return self._require(job_id)
 
     def _replace_stage(self, job_id: str, stage: ExportStage) -> ExportJob:
-        job = replace(self._require(job_id), stage=stage)
+        current = self._require(job_id)
+        if current.stage in _TERMINAL_STAGES and stage == "completed":
+            raise ExportUnavailable("已取消或已过期导出任务不能恢复为已完成")
+        job = replace(current, stage=stage)
         self._jobs[job_id] = job
+        if stage in _TERMINAL_STAGES:
+            self._download_tokens = {
+                token: authorization
+                for token, authorization in self._download_tokens.items()
+                if authorization[0] != job_id
+            }
         return job
 
     def _require(self, job_id: str) -> ExportJob:

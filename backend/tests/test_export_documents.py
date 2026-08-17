@@ -38,6 +38,22 @@ class DocumentExportTests(unittest.TestCase):
         self.assertIn(f"研究 ID：{research_id}", text)
         self.assertIn(f"分析块 ID：{block_id}", text)
 
+    def test_pdf_preserves_formula_like_source_ids_without_spreadsheet_apostrophes(self) -> None:
+        """Spreadsheet formula guards must not alter literal identifiers rendered in a PDF."""
+
+        for prefix in ("=", "+", "-", "@"):
+            with self.subTest(prefix=prefix):
+                research_id = f"{prefix}research-literal"
+                block_id = f"{prefix}block-literal"
+                block = self.block.model_copy(update={"id": block_id})
+                artifact = render_pdf(research_id=research_id, blocks=[block])
+                text = "\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(artifact.content)).pages)
+
+                self.assertIn(f"研究 ID：{research_id}", text)
+                self.assertIn(f"分析块 ID：{block_id}", text)
+                self.assertNotIn(f"研究 ID：'{research_id}", text)
+                self.assertNotIn(f"分析块 ID：'{block_id}", text)
+
     def test_docx_is_openable_and_preserves_safe_text_as_text(self) -> None:
         artifact = render_docx(research_id="research-documents", blocks=[self.block])
 

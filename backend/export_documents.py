@@ -36,17 +36,21 @@ _FORMULA_PREFIXES = frozenset({"=", "+", "-", "@"})
 _FONT_PATH = Path("C:/Windows/Fonts/simhei.ttf")
 
 
-def _safe_text(value: object) -> str:
+def _literal_text(value: object) -> str:
     if value is None:
         return ""
-    text = value.isoformat() if isinstance(value, (date, datetime)) else str(value)
+    return value.isoformat() if isinstance(value, (date, datetime)) else str(value)
+
+
+def _safe_text(value: object) -> str:
+    text = _literal_text(value)
     return "'" + text if text[:1] in _FORMULA_PREFIXES else text
 
 
 def _paragraph_text(value: object) -> str:
     """Preserve dynamic values as literal text in ReportLab Paragraph markup."""
 
-    return escape(_safe_text(value))
+    return escape(_literal_text(value))
 
 
 def _rows(block: ResearchAnalysisBlock) -> tuple[list[str], list[dict[str, object]]]:

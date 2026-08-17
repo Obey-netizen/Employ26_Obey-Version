@@ -1,14 +1,15 @@
 from __future__ import annotations
 
+import csv
 from datetime import datetime, timezone
-from io import BytesIO
+from io import BytesIO, StringIO
 import unittest
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
-from export_jobs import ExportJobStore, ExportUnavailable
+from export_jobs import ExportArtifact, ExportJobStore, ExportUnavailable
 from frozen_query_sources import FrozenQuerySourceStore
 from query_contracts import DashboardQueryResult
 from research_analysis_blocks import ResearchAnalysisBlockStore
@@ -42,6 +43,31 @@ class ExportJobStoreTests(unittest.TestCase):
         self.assertEqual(download.block_id, "blk-123")
         self.assertRegex(download.token, r"^dl-[A-Za-z0-9_-]{16,}$")
         self.assertNotIn("research-123", download.token)
+
+    def test_issued_download_tokens_stop_resolving_after_cancel_or_expire(self) -> None:
+        """A token outliving its job's terminal state would bypass cancellation and expiry."""
+
+        for terminal_stage in ("cancelled", "expired"):
+            with self.subTest(terminal_stage=terminal_stage):
+                job = self.jobs.create(research_id="research-123", block_id="blk-123", format="csv")
+                completed = self.jobs.store_artifact(
+                    job.id,
+                    ExportArtifact(content=b"frozen", media_type="text/csv", filename="frozen.csv"),
+                )
+                authorization = self.jobs.download(completed.id)
+
+                if terminal_stage == "cancelled":
+                    self.jobs.cancel(job.id)
+                else:
+                    self.jobs.expire(job.id)
+
+                with self.assertRaises(ExportUnavailable):
+                    self.jobs.store_artifact(
+                        job.id,
+                        ExportArtifact(content=b"late", media_type="text/csv", filename="late.csv"),
+                    )
+                with self.assertRaises(ExportUnavailable):
+                    self.jobs.resolve_download(authorization.token)
 
 
 class ExportJobRouterTests(unittest.TestCase):
@@ -77,6 +103,13 @@ class ExportJobRouterTests(unittest.TestCase):
     def test_completed_csv_job_requires_an_opaque_authorization_before_download(self) -> None:
         query = self.client.post("/api/data-center/query", json=make_request().model_dump(mode="json"))
         block = self.client.post("/api/research/r2/blocks", json={"source_id": query.json()["frozen_source_id"]})
+        raw_block = self.app.state.research_analysis_blocks._blocks_by_research["r2"][0]
+        raw_block["query_reference"].update({
+            "period": {"kind": "month", "start": "2026-07-01", "end": "2026-07-31"},
+            "filters": [{"field": "city", "label": "城市", "values": ["440300"]}],
+            "dataUpdatedAt": "2026-08-01T03:04:05+00:00",
+            "servicePath": "internal-service-path-sentinel",
+        })
         created = self.client.post(
             "/api/exports/jobs",
             json={"research_id": "r2", "block_id": block.json()["id"], "format": "csv"},
@@ -95,7 +128,17 @@ class ExportJobRouterTests(unittest.TestCase):
         self.assertEqual(download.headers["content-type"], "text/csv; charset=utf-8")
         self.assertEqual(download.headers["content-disposition"], 'attachment; filename="research-analysis.csv"')
         self.assertTrue(download.content.startswith(b"\xef\xbb\xbf"))
-        self.assertIn("深圳市".encode("utf-8"), download.content)
+        rows = list(csv.DictReader(StringIO(download.content.decode("utf-8-sig"))))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["research_id"], "r2")
+        self.assertEqual(rows[0]["block_id"], block.json()["id"])
+        self.assertEqual(rows[0]["frozen_at"], block.json()["createdAt"])
+        self.assertEqual(rows[0]["query_period"], '{"end":"2026-07-31","kind":"month","start":"2026-07-01"}')
+        self.assertEqual(rows[0]["query_filters"], '[{"field":"city","label":"城市","values":["440300"]}]')
+        self.assertEqual(rows[0]["data_updated_at"], "2026-08-01T03:04:05+00:00")
+        self.assertEqual(rows[0]["label"], "深圳市")
+        self.assertEqual(rows[0]["value"], "12")
+        self.assertNotIn("internal-service-path-sentinel", download.content.decode("utf-8-sig"))
 
     def test_markdown_csv_and_pdf_jobs_download_same_frozen_block(self) -> None:
         """Changing a route's source block or artifact contract would leak or mislabel an export."""
@@ -129,7 +172,10 @@ class ExportJobRouterTests(unittest.TestCase):
                 self.assertIn(f"分析块 ID：{block.json()['id']}", text)
             elif export_format == "csv":
                 self.assertTrue(download.content.startswith(b"\xef\xbb\xbf"))
-                self.assertIn("深圳市".encode("utf-8"), download.content)
+                rows = list(csv.DictReader(StringIO(download.content.decode("utf-8-sig"))))
+                self.assertEqual(rows[0]["research_id"], "r4")
+                self.assertEqual(rows[0]["block_id"], block.json()["id"])
+                self.assertEqual(rows[0]["label"], "深圳市")
             else:
                 reader = PdfReader(BytesIO(download.content))
                 self.assertGreaterEqual(len(reader.pages), 1)

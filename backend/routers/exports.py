@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -45,23 +46,55 @@ def _public_job(job: ExportJob) -> dict[str, object]:
     }
 
 
-def _csv_artifact(block: object) -> ExportArtifact:
-    """Render only the server-owned table snapshot referenced by a block."""
+_CSV_PROVENANCE_COLUMNS = (
+    "research_id",
+    "block_id",
+    "frozen_at",
+    "query_period",
+    "query_filters",
+    "data_updated_at",
+)
 
-    table_reference = getattr(block, "table_reference", {})
-    query_reference = getattr(block, "query_reference", {})
-    title = getattr(block, "title", "研究分析")
+
+def _canonical_json(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _csv_artifact(block: ResearchAnalysisBlock, research_id: str) -> ExportArtifact:
+    """Render one rectangular table with frozen provenance on every data row."""
+
+    table_reference = block.table_reference
+    query_reference = block.query_reference
+    title = block.title
     rows = table_reference.get("rows", []) if isinstance(table_reference, dict) else []
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise HTTPException(status_code=409, detail="冻结分析块的表格数据无效")
-    columns = list(dict.fromkeys(column for row in rows for column in row if isinstance(column, str)))
+    data_columns = [
+        column
+        for column in dict.fromkeys(column for row in rows for column in row if isinstance(column, str))
+        if column not in _CSV_PROVENANCE_COLUMNS
+    ]
+    provenance = {
+        "research_id": research_id,
+        "block_id": block.id,
+        "frozen_at": block.created_at,
+        "query_period": _canonical_json(query_reference.get("period")),
+        "query_filters": _canonical_json(query_reference.get("filters", [])),
+        "data_updated_at": query_reference.get("dataUpdatedAt") or "",
+    }
+    export_rows = [{**row, **provenance} for row in (rows or [{}])]
     filters = query_reference.get("filters", []) if isinstance(query_reference, dict) else []
     applied_filters = {
         str(item.get("field")): list(item.get("values", []))
         for item in filters
         if isinstance(item, dict) and isinstance(item.get("values"), list)
     }
-    artifact = render_csv(title=title, columns=columns, rows=rows, applied_filters=applied_filters)
+    artifact = render_csv(
+        title=title,
+        columns=[*_CSV_PROVENANCE_COLUMNS, *data_columns],
+        rows=export_rows,
+        applied_filters=applied_filters,
+    )
     return ExportArtifact(
         content=artifact.content,
         media_type="text/csv; charset=utf-8",
@@ -119,7 +152,7 @@ def create_job(
     if request.format == "markdown":
         artifact = _markdown_artifact(block, request.research_id)
     elif request.format == "csv":
-        artifact = _csv_artifact(block)
+        artifact = _csv_artifact(block, request.research_id)
     else:
         artifact = _pdf_artifact(block, request.research_id)
     return _public_job(job_store.store_artifact(job.id, artifact))
