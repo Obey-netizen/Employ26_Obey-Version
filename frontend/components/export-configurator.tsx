@@ -42,7 +42,7 @@ export function ExportConfigurator() {
 
   useEffect(() => {
     let active = true;
-    void fetch("/api/research")
+    void fetch("/research-api/research")
       .then(async (response) => response.ok ? response.json() as Promise<{ items?: ResearchOption[] }> : Promise.reject(new Error("research unavailable")))
       .then((payload) => {
         if (active) setResearch(Array.isArray(payload.items) ? payload.items : []);
@@ -95,17 +95,24 @@ export function ExportConfigurator() {
     setSubmitting(true);
     setError("");
     try {
-      const created = await Promise.all(selectedFormats.map(async (format) => {
+      const results = await Promise.allSettled(selectedFormats.map(async (format) => {
         const response = await fetch("/api/exports/jobs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ research_id: researchId, block_id: blockId, format }),
         });
         const payload = await response.json().catch(() => null) as unknown;
-        if (!response.ok || !isExportJob(payload)) throw new Error("export unavailable");
+        if (!response.ok || !isExportJob(payload)) throw new Error(format);
         return payload;
       }));
-      setJobs((current) => [...created, ...current.filter((job) => !created.some((item) => item.id === job.id))]);
+      const created = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+      if (created.length) {
+        setJobs((current) => [...created, ...current.filter((job) => !created.some((item) => item.id === job.id))]);
+      }
+      const failedFormats = results.flatMap((result, index) => result.status === "rejected" ? [selectedFormats[index].toUpperCase()] : []);
+      if (failedFormats.length) {
+        setError(`${failedFormats.join("、")} 导出任务创建失败，冻结分析块没有改变。请重试。`);
+      }
     } catch {
       setError("创建导出任务失败，冻结分析块没有改变。请重试。");
     } finally {

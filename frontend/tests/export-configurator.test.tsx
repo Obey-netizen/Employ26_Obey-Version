@@ -44,7 +44,7 @@ describe("ExportConfigurator", () => {
   it("creates one Markdown, CSV, and PDF job from the selected server-frozen block", async () => {
     const postBodies: unknown[] = [];
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      if (url === "/api/research") {
+      if (url === "/research-api/research") {
         return new Response(JSON.stringify({ items: [{ id: "r1", name: "广东招聘研究" }] }), { status: 200 });
       }
       if (url === "/api/research/r1/blocks") {
@@ -98,5 +98,41 @@ describe("ExportConfigurator", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "获取 MARKDOWN 下载链接" }));
     expect(await screen.findByRole("link", { name: "下载 MARKDOWN" })).toHaveAttribute("href", "/api/exports/downloads/dl-markdown");
+  });
+
+  it("retains successful jobs and reports formats that could not be created", async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/research-api/research") {
+        return new Response(JSON.stringify({ items: [{ id: "r1", name: "广东招聘研究" }] }), { status: 200 });
+      }
+      if (url === "/api/research/r1/blocks") {
+        return new Response(JSON.stringify({ items: [frozenBlock] }), { status: 200 });
+      }
+      if (url === "/api/exports/jobs" && init?.method === "POST") {
+        const { format } = JSON.parse(String(init.body));
+        if (format === "markdown") {
+          return new Response(JSON.stringify({
+            id: "job-markdown", format, stage: "completed", created_at: "2026-08-17T09:00:00Z",
+            expires_at: "2026-08-24T09:00:00Z", parent_job_id: null,
+          }), { status: 201 });
+        }
+        return new Response(JSON.stringify({ detail: "PDF generation unavailable" }), { status: 503 });
+      }
+      throw new Error(`unexpected request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<ExportConfigurator />);
+
+    await screen.findByRole("option", { name: "广东招聘研究" });
+    await userEvent.selectOptions(screen.getByLabelText("来源研究"), "r1");
+    await screen.findByRole("option", { name: "广东城市招聘量" });
+    await userEvent.selectOptions(screen.getByLabelText("服务端冻结分析块"), "blk-1");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Markdown" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "PDF" }));
+    await userEvent.click(screen.getByRole("button", { name: "创建导出任务" }));
+
+    expect(await screen.findByRole("button", { name: "获取 MARKDOWN 下载链接" })).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent("PDF 导出任务创建失败，冻结分析块没有改变。请重试。");
   });
 });
