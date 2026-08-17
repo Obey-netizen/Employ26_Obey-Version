@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataCenterLoader } from "../components/data-center/data-center-loader";
 import type { DashboardCapabilityPayload } from "../lib/api";
@@ -20,7 +20,7 @@ const catalog: DashboardCapabilityPayload[] = [
   { board_id: "annotations", title: "标注分析", capabilities: [] },
 ];
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("DataCenterLoader", () => {
   it("loads the audited catalog and disables a board without a verified capability", async () => {
@@ -32,5 +32,22 @@ describe("DataCenterLoader", () => {
     expect(await screen.findByRole("button", { name: /招聘数据/ })).toBeEnabled();
     expect(screen.getByRole("button", { name: /标注分析/ })).toBeDisabled();
     expect(fetchMock).toHaveBeenCalledWith("/api/data-center/capabilities", expect.objectContaining({ signal: expect.any(AbortSignal) }));
+  });
+
+  it("loads the existing public city registry and static boundary asset without adding a map API", async () => {
+    const fetchMock = vi.fn((url: string) => {
+      if (url === "/api/data-center/capabilities") return Promise.resolve({ ok: true, json: async () => catalog });
+      if (url === "/research-api/research") return Promise.resolve({ ok: true, json: async () => ({ items: [] }) });
+      if (url === "/api/research/registry") return Promise.resolve({ ok: true, json: async () => ({ cities: [] }) });
+      if (url === "/geo/guangdong-prefecture-cities.geojson") return Promise.resolve({ ok: true, json: async () => ({ features: [] }) });
+      throw new Error(`unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<DataCenterLoader />);
+
+    expect(await screen.findByRole("button", { name: /招聘数据/ })).toBeEnabled();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/research/registry", expect.objectContaining({ signal: expect.any(AbortSignal) })));
+    expect(fetchMock).toHaveBeenCalledWith("/geo/guangdong-prefecture-cities.geojson", expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 });

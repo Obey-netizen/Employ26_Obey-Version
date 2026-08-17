@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import unittest
+from types import SimpleNamespace
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from query_contracts import DashboardQueryResult
+from query_execution import _format_rows
 from routers import data_center
 from tests.test_query_registry import make_request
 
@@ -48,6 +50,20 @@ class DataCenterRouterTests(unittest.TestCase):
         self.assertEqual(response.json()["table_data"][0]["label"], "深圳市")
         self.assertNotIn("source_view", str(response.json()))
 
+    def test_successful_query_returns_an_opaque_frozen_source_handle(self) -> None:
+        """Removing server-side freezing must make a successful result unusable as an analysis source."""
+
+        response = self.client.post(
+            "/api/data-center/query",
+            json=make_request().model_dump(mode="json"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        source_id = response.json()["frozen_source_id"]
+        self.assertRegex(source_id, r"^src-[A-Za-z0-9_-]{16,}$")
+        self.assertNotIn("cache", source_id.lower())
+        self.assertNotIn("fingerprint", source_id.lower())
+
     def test_catalog_lists_all_eight_boards_without_inventing_capabilities(self) -> None:
         response = self.client.get("/api/data-center/capabilities")
 
@@ -64,3 +80,32 @@ class DataCenterRouterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DataCenterCityNormalizationTests(unittest.TestCase):
+    def test_standard_city_top_aggregates_district_labels_to_registered_prefecture_labels(self) -> None:
+        """地图行必须使用 21 市目录标签，不能把区县文本当作未登记城市。"""
+
+        plan = SimpleNamespace(
+            registry_query="records-by-standard-city-top",
+            label_column="city_name",
+            value_column="record_count",
+            group_column=None,
+        )
+
+        rows = _format_rows(
+            plan,
+            [
+                {"city_name": "深圳-南山区", "record_count": 12},
+                {"city_name": "深圳", "record_count": 8},
+                {"city_name": "广州-天河区", "record_count": 5},
+            ],
+        )
+
+        self.assertEqual(
+            rows,
+            [
+                {"label": "深圳市", "value": 20},
+                {"label": "广州市", "value": 5},
+            ],
+        )

@@ -10,8 +10,9 @@ import secrets
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
+from frozen_query_sources import FrozenQuerySourceStore
 from query_contracts import DashboardQueryRequest, DashboardQueryResult, QueryError
 from query_execution import execute_dashboard_query
 from query_registry import (
@@ -25,12 +26,19 @@ from query_registry import (
 router = APIRouter(prefix="/api/data-center", tags=["data-center"])
 
 QueryExecutor = Callable[[QueryPlan, DashboardQueryRequest], DashboardQueryResult]
+_fallback_source_store = FrozenQuerySourceStore()
 
 
 def get_executor() -> QueryExecutor:
     """Inject the real executor; tests replace it without a database connection."""
 
     return execute_dashboard_query
+
+
+def get_source_store(request: Request) -> FrozenQuerySourceStore:
+    """Use the application-owned local test-space store, with an in-memory test fallback."""
+
+    return getattr(request.app.state, "frozen_query_sources", _fallback_source_store)
 
 
 def _public_error(code: str, message: str, retryable: bool = False) -> dict[str, Any]:
@@ -67,12 +75,14 @@ def capabilities(board_id: str) -> dict[str, object]:
 def query(
     request: DashboardQueryRequest,
     executor: QueryExecutor = Depends(get_executor),
+    source_store: FrozenQuerySourceStore = Depends(get_source_store),
 ) -> DashboardQueryResult:
     """Execute a registered public query without accepting physical SQL metadata."""
 
     try:
         plan = resolve_plan(request)
-        return executor(plan, request)
+        result = executor(plan, request)
+        return result.model_copy(update={"frozen_source_id": source_store.freeze(result)})
     except UnsupportedCapability as exc:
         raise HTTPException(
             status_code=422,

@@ -5,7 +5,7 @@ import unittest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from routers import data_center
+from routers import data_center, exports
 from tests.test_query_registry import make_request
 
 
@@ -13,6 +13,7 @@ class QuerySecurityTests(unittest.TestCase):
     def setUp(self) -> None:
         self.app = FastAPI()
         self.app.include_router(data_center.router)
+        self.app.include_router(exports.router)
         self.calls = 0
 
         def executor(_plan: object, _request: object) -> object:
@@ -30,6 +31,14 @@ class QuerySecurityTests(unittest.TestCase):
 
         self.assertIn(response.status_code, {400, 422})
         self.assertEqual(self.calls, 0)
+
+    def test_unknown_download_tokens_and_path_like_tokens_never_resolve_an_artifact(self) -> None:
+        """The public download endpoint may only resolve server-issued opaque tokens."""
+
+        for token in ("dl-not-issued", "..%2F..%2Fsecret", "C:%5CWindows%5Cwin.ini"):
+            with self.subTest(token=token):
+                response = self.client.get(f"/api/exports/downloads/{token}")
+                self.assertEqual(response.status_code, 404)
 
 
 if __name__ == "__main__":

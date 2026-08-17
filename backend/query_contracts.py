@@ -45,6 +45,7 @@ PublicScalar: TypeAlias = str | int | float | bool | None
 
 _PUBLIC_IDENTIFIER = r"^[a-z][a-z0-9_]{0,63}$"
 _CORRELATION_ID = r"^cor-[A-Za-z0-9][A-Za-z0-9-]{2,63}$"
+_FROZEN_SOURCE_ID = r"^src-[A-Za-z0-9_-]{16,128}$"
 _FORBIDDEN_OUTPUT_FIELDS = frozenset(
     {
         "sql",
@@ -109,6 +110,7 @@ class DashboardQueryResult(_PublicContract):
     chart_data: list[dict[str, PublicScalar]] = Field(default_factory=list)
     table_data: list[dict[str, PublicScalar]] = Field(default_factory=list)
     correlation_id: Annotated[str, Field(pattern=_CORRELATION_ID)]
+    frozen_source_id: Annotated[str | None, Field(pattern=_FROZEN_SOURCE_ID)] = None
 
     @field_validator("rows", "chart_data", "table_data")
     @classmethod

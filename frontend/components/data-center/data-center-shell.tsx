@@ -1,21 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type {
   AppliedFilter,
   DashboardCapabilityDefinition,
   DashboardCapabilityPayload,
   DashboardQueryRequest,
   DashboardQueryResult,
+  GuangdongCitySpec,
 } from "../../lib/api";
+import { GuangdongCityMap, type GuangdongCityGeoJson } from "./guangdong-city-map";
+import { buildGuangdongCityMapRows } from "../../lib/data-center/guangdong-city-map";
 import { reduceQueryState, type QueryState } from "../../lib/data-center/query-state";
-import { createAnalysisBlock, type AnalysisBlock } from "../../lib/analysis-block";
 
 type DataCenterShellProps = {
   capabilities: DashboardCapabilityPayload[];
   initialResult?: DashboardQueryResult;
+  initialResultMetricId?: string;
+  cities?: GuangdongCitySpec[];
+  geojson?: GuangdongCityGeoJson;
+  mapUnavailableReason?: string;
   fetchQuery?: (request: DashboardQueryRequest) => Promise<DashboardQueryResult>;
-  onCreateAnalysisBlock?: (block: AnalysisBlock) => void;
+  onSaveFrozenSource?: (sourceId: string) => void;
 };
 
 async function postPublicQuery(request: DashboardQueryRequest): Promise<DashboardQueryResult> {
@@ -58,39 +64,69 @@ function rowValue(row: DashboardQueryResult["table_data"][number], key: string):
 export function DataCenterShell({
   capabilities,
   initialResult,
+  initialResultMetricId,
+  cities,
+  geojson,
+  mapUnavailableReason,
   fetchQuery = postPublicQuery,
-  onCreateAnalysisBlock,
+  onSaveFrozenSource,
 }: DataCenterShellProps) {
   const initialBoard = capabilities.find((item) => item.capabilities.length > 0) ?? capabilities[0];
   const [boardId, setBoardId] = useState<DashboardQueryRequest["board_id"]>(initialBoard?.board_id ?? "jobs");
   const board = capabilities.find((item) => item.board_id === boardId) ?? initialBoard;
-  const capability = board?.capabilities[0];
+  const [capabilityMetricId, setCapabilityMetricId] = useState(initialBoard?.capabilities[0]?.metric_id ?? "");
+  const capability = board?.capabilities.find((item) => item.metric_id === capabilityMetricId) ?? board?.capabilities[0];
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [state, setState] = useState<QueryState>({
     requestId: null,
     status: initialResult ? "success" : "idle",
     result: initialResult,
   });
+  const [lastSuccessfulMetricId, setLastSuccessfulMetricId] = useState<string | undefined>(initialResultMetricId);
+  const [selectedCityCode, setSelectedCityCode] = useState<string | null>(null);
+  const latestRequestId = useRef<string | null>(null);
   const appliedFilters = useMemo(() => capability?.filters.flatMap((filter) => {
     const value = filterValues[filter.field]?.trim();
     return value ? [{ field: filter.field, label: filter.label, values: [value] }] : [];
   }) ?? [], [capability, filterValues]);
+  const queryChanged = Boolean(capability) && state.status !== "loading" && JSON.stringify(appliedFilters) !== JSON.stringify(state.result?.filters ?? []);
+  const shouldRenderCityMap = Boolean(
+    state.result && cities && geojson
+    && board?.board_id === "jobs"
+    && capability?.metric_id === "jobs_records_by_standard_city_top"
+    && lastSuccessfulMetricId === "jobs_records_by_standard_city_top",
+  );
+  const cityMapModel = useMemo(() => {
+    if (!shouldRenderCityMap || !cities) return { rows: null, error: null };
+    try {
+      return { rows: buildGuangdongCityMapRows(cities, state.result!.table_data), error: null };
+    } catch (error) {
+      return { rows: null, error: error instanceof Error ? error.message : "城市结果无法用于地图" };
+    }
+  }, [cities, shouldRenderCityMap, state.result]);
 
   if (!board) {
     return <section aria-label="数据中心"><p role="status">当前没有已核验的分析能力可供查询。</p></section>;
   }
 
-  const queryChanged = Boolean(capability) && state.status !== "loading" && JSON.stringify(appliedFilters) !== JSON.stringify(state.result?.filters ?? []);
   const tableRows = state.result?.table_data ?? [];
   const columns = tableRows.length ? Object.keys(tableRows[0]) : [];
+  const cityRows = cityMapModel.rows;
+  const cityMapIsStale = state.status === "loading" || state.status === "error" || queryChanged;
+  const cityMapExpected = Boolean(
+    state.result && board.board_id === "jobs" && capability?.metric_id === "jobs_records_by_standard_city_top"
+    && lastSuccessfulMetricId === "jobs_records_by_standard_city_top",
+  );
 
   async function submitQuery() {
     if (!capability) return;
     const requestId = `${Date.now()}`;
     const request = makeRequest(board.board_id, capability, appliedFilters);
+    latestRequestId.current = requestId;
     setState((previous) => reduceQueryState(previous, { type: "request-started", requestId }));
     try {
       const result = await fetchQuery(request);
+      if (latestRequestId.current === requestId) setLastSuccessfulMetricId(capability.metric_id);
       setState((previous) => reduceQueryState(previous, { type: "request-succeeded", requestId, result }));
     } catch {
       setState((previous) => reduceQueryState(previous, {
@@ -117,7 +153,11 @@ export function DataCenterShell({
               className={item.board_id === board.board_id ? "is-selected" : ""}
               disabled={item.capabilities.length === 0}
               key={item.board_id}
-              onClick={() => setBoardId(item.board_id)}
+              onClick={() => {
+                setBoardId(item.board_id);
+                setCapabilityMetricId(item.capabilities[0]?.metric_id ?? "");
+                setSelectedCityCode(null);
+              }}
               type="button"
             >
               <strong>{item.title}</strong><span>查看数据</span>
@@ -127,6 +167,14 @@ export function DataCenterShell({
 
         <div className="data-center-result">
           <h2>{board.title}</h2>
+          {board.capabilities.length > 1 ? <div className="data-center-capability-picker" aria-label="已登记查询能力">
+            {board.capabilities.map((item) => <button
+              aria-pressed={item.metric_id === capability?.metric_id}
+              key={item.metric_id}
+              onClick={() => { setCapabilityMetricId(item.metric_id); setSelectedCityCode(null); }}
+              type="button"
+            >{item.title}</button>)}
+          </div> : null}
           {capability ? <><p>{capability.description}</p>
           <form onSubmit={(event) => { event.preventDefault(); void submitQuery(); }}>
             {capability.filters.map((filter) => (
@@ -145,9 +193,13 @@ export function DataCenterShell({
           {state.status === "error" ? <p role="alert">{state.error?.message}</p> : null}
           {queryChanged ? <p role="status">查询条件已修改，点击“查询数据”更新图表</p> : null}
 
-          {state.status === "success" && state.result && onCreateAnalysisBlock ? (
-            <button type="button" onClick={() => onCreateAnalysisBlock(createAnalysisBlock(state))}>加入研究分析块</button>
+          {state.status === "success" && state.result?.frozen_source_id && onSaveFrozenSource ? (
+            <button type="button" onClick={() => onSaveFrozenSource(state.result!.frozen_source_id!)}>加入研究分析块</button>
           ) : null}
+
+          {cityRows && geojson ? <GuangdongCityMap cities={cityRows} geojson={geojson} isStale={cityMapIsStale} selectedCityCode={selectedCityCode} onCitySelect={setSelectedCityCode} /> : null}
+          {cityMapExpected && cityMapModel.error ? <p role="alert">城市地图无法显示：当前结果包含未登记城市标签。</p> : null}
+          {cityMapExpected && mapUnavailableReason ? <p role="status">{mapUnavailableReason}</p> : null}
 
           {tableRows.length ? (
             <table>

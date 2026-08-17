@@ -5,6 +5,7 @@ from __future__ import annotations
 import secrets
 from time import monotonic
 
+from city_mapping import normalize_guangdong_city
 from db import fetch_rows
 from query_contracts import DashboardQueryRequest, DashboardQueryResult
 from query_registry import QueryPlan, UnsupportedCapability, resolve_plan
@@ -18,6 +19,15 @@ def _correlation_id() -> str:
 
 
 def _format_rows(plan: QueryPlan, raw_rows: list[dict[str, object]]) -> list[dict[str, object]]:
+    if plan.registry_query == "records-by-standard-city-top":
+        values: dict[str, int] = {}
+        for row in raw_rows:
+            raw_label = str(row[plan.label_column])
+            city = normalize_guangdong_city(raw_label)
+            label = f"{city.name}市" if city is not None else raw_label
+            values[label] = values.get(label, 0) + int(row[plan.value_column])
+        return [{"label": label, "value": value} for label, value in values.items()]
+
     rows: list[dict[str, object]] = []
     for row in raw_rows:
         item: dict[str, object] = {

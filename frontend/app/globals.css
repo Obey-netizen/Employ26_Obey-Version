@@ -135,6 +135,73 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Data center: Guangdong Top N map. Gray is explicitly unavailable, never zero. */
+.guangdong-city-map {
+  display: grid;
+  gap: var(--space-4);
+  margin-block: var(--space-6);
+  border: 1px solid var(--studio-line);
+  border-radius: var(--radius-studio);
+  background: var(--studio-canvas);
+  padding: var(--space-5);
+}
+
+.guangdong-city-map__header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.guangdong-city-map__header h3 { margin: 0; font-family: var(--font-studio-serif); font-size: 1.25rem; }
+.guangdong-city-map__header p { max-width: 28rem; margin: 0; color: var(--studio-muted); font-size: 0.875rem; }
+.guangdong-city-map__notice { margin: 0; border-left: 3px solid var(--studio-line-strong); color: var(--studio-graphite); padding-left: var(--space-3); font-size: 0.875rem; }
+
+.guangdong-city-map__legend { display: flex; flex-wrap: wrap; gap: var(--space-3); color: var(--studio-graphite); font-size: 0.8125rem; }
+.guangdong-city-map__legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.guangdong-city-map__legend-swatch { width: 1rem; height: 1rem; border: 1px solid color-mix(in srgb, var(--studio-ink) 28%, transparent); border-radius: 2px; }
+.guangdong-city-map__legend-swatch--low { background: var(--studio-sage-soft); }
+.guangdong-city-map__legend-swatch--high { background: var(--studio-pine); }
+.guangdong-city-map__legend-swatch--unavailable { background: var(--studio-line-strong); }
+
+.guangdong-city-map__details > summary { cursor: pointer; color: var(--studio-focus); font-weight: 650; }
+.guangdong-city-map__canvas { overflow: hidden; border: 1px solid var(--studio-line); border-radius: var(--radius-studio); background: var(--studio-paper); }
+.guangdong-city-map__canvas svg { display: block; width: 100%; height: auto; }
+.guangdong-city-map__canvas g { cursor: pointer; outline: none; }
+.guangdong-city-map__canvas path { stroke: var(--studio-canvas); stroke-width: 2; transition: fill 180ms ease, stroke 180ms ease, stroke-width 180ms ease; }
+.guangdong-city-map__canvas g:hover path { stroke: var(--studio-ink); }
+.guangdong-city-map__canvas g.is-selected path { stroke: var(--studio-terracotta); stroke-width: 6; }
+.guangdong-city-map__canvas g:focus-visible path { stroke: var(--studio-focus); stroke-width: 6; }
+.guangdong-city-map__selection { margin: 0; border-left: 3px solid var(--studio-terracotta); background: var(--studio-terracotta-soft); padding: var(--space-3); color: var(--studio-ink); font-weight: 650; }
+
+.guangdong-city-map__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-2); }
+.guangdong-city-map__list button { min-height: 44px; display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); border: 1px solid var(--studio-line); border-radius: var(--radius-studio); background: white; color: var(--studio-ink); padding: var(--space-2) var(--space-3); text-align: left; cursor: pointer; }
+.guangdong-city-map__list button small { color: var(--studio-muted); font-size: 0.75rem; }
+.guangdong-city-map__list button[aria-pressed="true"] { border-color: var(--studio-terracotta); background: var(--studio-terracotta-soft); }
+.guangdong-city-map__table-wrap { overflow-x: auto; }
+.guangdong-city-map__table-wrap table { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 0.875rem; }
+.guangdong-city-map__table-wrap caption { margin-bottom: var(--space-2); color: var(--studio-muted); text-align: left; }
+.guangdong-city-map__table-wrap th, .guangdong-city-map__table-wrap td { border-bottom: 1px solid var(--studio-line); padding: var(--space-2); text-align: left; }
+
+.data-center-capability-picker { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-3); }
+.data-center-capability-picker button { min-height: 36px; border: 1px solid var(--studio-line-strong); border-radius: var(--radius-studio); background: var(--studio-canvas); color: var(--studio-graphite); padding: 0.4rem 0.65rem; cursor: pointer; font-size: 0.875rem; }
+.data-center-capability-picker button[aria-pressed="true"] { border-color: var(--studio-pine); background: var(--studio-sage-soft); color: var(--studio-ink); font-weight: 650; }
+
+@media (min-width: 720px) {
+  .guangdong-city-map__details > summary { display: none; }
+  .guangdong-city-map__details:not([open]) > .guangdong-city-map__canvas { display: block; }
+}
+
+@media (max-width: 719px) {
+  .guangdong-city-map { padding: var(--space-4); }
+  .guangdong-city-map__header { display: grid; }
+  .guangdong-city-map__list { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guangdong-city-map__canvas path { transition: none; }
+}
+
 button,
 a,
 input,
