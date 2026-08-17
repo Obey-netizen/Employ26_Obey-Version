@@ -6,10 +6,7 @@ import unittest
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from openpyxl import load_workbook
-from docx import Document
 from pypdf import PdfReader
-from zipfile import ZipFile
 
 from export_jobs import ExportJobStore, ExportUnavailable
 from frozen_query_sources import FrozenQuerySourceStore
@@ -100,49 +97,40 @@ class ExportJobRouterTests(unittest.TestCase):
         self.assertTrue(download.content.startswith(b"\xef\xbb\xbf"))
         self.assertIn("深圳市".encode("utf-8"), download.content)
 
-    def test_completed_xlsx_job_downloads_a_parseable_research_workbook(self) -> None:
-        query = self.client.post("/api/data-center/query", json=make_request().model_dump(mode="json"))
-        block = self.client.post("/api/research/r3/blocks", json={"source_id": query.json()["frozen_source_id"]})
-        created = self.client.post(
-            "/api/exports/jobs",
-            json={"research_id": "r3", "block_id": block.json()["id"], "format": "xlsx"},
-        )
-        self.assertEqual(created.status_code, 201)
-        self.assertEqual(created.json()["format"], "xlsx")
-        self.assertEqual(created.json()["stage"], "completed")
+    def test_markdown_csv_and_pdf_jobs_download_same_frozen_block(self) -> None:
+        """Changing a route's source block or artifact contract would leak or mislabel an export."""
 
-        authorization = self.client.post(f"/api/exports/jobs/{created.json()['id']}/download-authorization")
-        download = self.client.get(authorization.json()["download_url"])
-        self.assertEqual(download.headers["content-type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        self.assertEqual(download.headers["content-disposition"], 'attachment; filename="research-analysis.xlsx"')
-        workbook = load_workbook(BytesIO(download.content), data_only=False, keep_vba=False)
-        self.assertEqual(workbook.sheetnames[:2], ["研究说明", "分析块索引"])
-
-    def test_pdf_docx_and_zip_jobs_are_authorized_and_parseable(self) -> None:
         query = self.client.post("/api/data-center/query", json=make_request().model_dump(mode="json"))
         block = self.client.post("/api/research/r4/blocks", json={"source_id": query.json()["frozen_source_id"]})
         expected = {
+            "markdown": ("text/markdown; charset=utf-8", "research-analysis.md"),
+            "csv": ("text/csv; charset=utf-8", "research-analysis.csv"),
             "pdf": ("application/pdf", "research-analysis.pdf"),
-            "docx": ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "research-analysis.docx"),
-            "zip": ("application/zip", "research-analysis.zip"),
         }
         for export_format, (media_type, filename) in expected.items():
             created = self.client.post("/api/exports/jobs", json={
                 "research_id": "r4", "block_id": block.json()["id"], "format": export_format,
             })
             self.assertEqual(created.status_code, 201)
+            self.assertEqual(created.json()["format"], export_format)
             self.assertEqual(created.json()["stage"], "completed")
             authorization = self.client.post(f"/api/exports/jobs/{created.json()['id']}/download-authorization")
             download = self.client.get(authorization.json()["download_url"])
             self.assertEqual(download.headers["content-type"], media_type)
             self.assertEqual(download.headers["content-disposition"], f'attachment; filename="{filename}"')
-            if export_format == "pdf":
-                self.assertGreaterEqual(len(PdfReader(BytesIO(download.content)).pages), 1)
-            elif export_format == "docx":
-                self.assertGreaterEqual(len(Document(BytesIO(download.content)).paragraphs), 1)
+            if export_format == "markdown":
+                text = download.content.decode("utf-8")
+                self.assertIn("研究 ID：r4", text)
+                self.assertIn(f"分析块 ID：{block.json()['id']}", text)
+            elif export_format == "csv":
+                self.assertTrue(download.content.startswith(b"\xef\xbb\xbf"))
+                self.assertIn("深圳市".encode("utf-8"), download.content)
             else:
-                with ZipFile(BytesIO(download.content)) as archive:
-                    self.assertIn("研究分析.xlsx", archive.namelist())
+                reader = PdfReader(BytesIO(download.content))
+                self.assertGreaterEqual(len(reader.pages), 1)
+                text = "\n".join(page.extract_text() or "" for page in reader.pages)
+                self.assertIn("研究 ID：r4", text)
+                self.assertIn(f"分析块 ID：{block.json()['id']}", text)
 
 
 if __name__ == "__main__":

@@ -62,7 +62,6 @@ def _register_font() -> str:
 
 def render_pdf(*, research_id: str, blocks: list[ResearchAnalysisBlock]) -> DocumentArtifact:
     """Render a readable PDF without internal IDs, raw query metadata, or browser data."""
-    del research_id
     font = _register_font()
     buffer = BytesIO()
     document = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=18 * mm, bottomMargin=18 * mm)
@@ -74,6 +73,8 @@ def render_pdf(*, research_id: str, blocks: list[ResearchAnalysisBlock]) -> Docu
     for number, block in enumerate(blocks, start=1):
         columns, rows = _rows(block)
         story += [Paragraph(f"{number}. {_safe_text(block.title)}", heading)]
+        story += [Paragraph(f"研究 ID：{_safe_text(research_id)}", body)]
+        story += [Paragraph(f"分析块 ID：{_safe_text(block.id)}", body)]
         if block.user_note:
             story += [Paragraph(f"人工说明：{_safe_text(block.user_note)}", body)]
         data = [[Paragraph(_safe_text(column), body) for column in columns]]

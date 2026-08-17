@@ -9,7 +9,7 @@ from typing import Callable, Literal
 
 
 ExportStage = Literal["queued", "generating", "completed", "failed", "cancelled", "expired"]
-ExportFormat = Literal["csv", "xlsx", "pdf", "docx", "zip"]
+ExportFormat = Literal["markdown", "csv", "pdf"]
 
 
 class ExportUnavailable(RuntimeError):

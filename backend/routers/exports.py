@@ -9,10 +9,10 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict
 
 from export_csv import render_csv
+from export_markdown import render_markdown
 from export_jobs import ExportArtifact, ExportJob, ExportJobStore, ExportUnavailable
-from export_xlsx import render_xlsx
-from export_documents import render_docx, render_pdf, render_zip
-from research_analysis_blocks import ResearchAnalysisBlockStore
+from export_documents import render_pdf
+from research_analysis_blocks import ResearchAnalysisBlock, ResearchAnalysisBlockStore
 
 
 router = APIRouter(prefix="/api/exports", tags=["exports"])
@@ -23,7 +23,7 @@ class CreateExportJob(BaseModel):
     model_config = ConfigDict(extra="forbid")
     research_id: str
     block_id: str
-    format: Literal["csv", "xlsx", "pdf", "docx", "zip"]
+    format: Literal["markdown", "csv", "pdf"]
 
 
 def get_job_store(request: Request) -> ExportJobStore:
@@ -69,33 +69,32 @@ def _csv_artifact(block: object) -> ExportArtifact:
     )
 
 
-def _xlsx_artifact(block: object) -> ExportArtifact:
-    """Create the macro-free workbook only from the exact frozen analysis block."""
+def _markdown_artifact(block: ResearchAnalysisBlock, research_id: str) -> ExportArtifact:
+    """Render Markdown only from the exact server-owned frozen block."""
 
     try:
-        workbook = render_xlsx(research_id="server-owned", blocks=[block])
+        generated = render_markdown(research_id=research_id, blocks=[block])
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return ExportArtifact(
-        content=workbook.content,
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        filename="research-analysis.xlsx",
+        content=generated.content,
+        media_type="text/markdown; charset=utf-8",
+        filename="research-analysis.md",
     )
 
 
-def _document_artifact(block: object, export_format: Literal["pdf", "docx", "zip"]) -> ExportArtifact:
-    renderers = {"pdf": render_pdf, "docx": render_docx, "zip": render_zip}
-    names = {
-        "pdf": ("application/pdf", "research-analysis.pdf"),
-        "docx": ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "research-analysis.docx"),
-        "zip": ("application/zip", "research-analysis.zip"),
-    }
+def _pdf_artifact(block: ResearchAnalysisBlock, research_id: str) -> ExportArtifact:
+    """Render PDF only from the exact server-owned frozen block."""
+
     try:
-        generated = renderers[export_format](research_id="server-owned", blocks=[block])
+        generated = render_pdf(research_id=research_id, blocks=[block])
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    media_type, filename = names[export_format]
-    return ExportArtifact(content=generated.content, media_type=media_type, filename=filename)
+    return ExportArtifact(
+        content=generated.content,
+        media_type="application/pdf",
+        filename="research-analysis.pdf",
+    )
 
 
 @router.post("/jobs", status_code=201)
@@ -114,15 +113,15 @@ def create_job(
         block_id=request.block_id,
         format=request.format,
     )
-    # CSV generation is synchronous only for the small frozen-block test
-    # path.  The lifecycle boundary remains explicit so a worker can replace
-    # this call for large tasks without accepting browser-provided data.
-    if request.format == "csv":
+    # Generation is synchronous only for the small frozen-block test path.
+    # The lifecycle boundary remains explicit so a worker can replace this
+    # call for large tasks without accepting browser-provided data.
+    if request.format == "markdown":
+        artifact = _markdown_artifact(block, request.research_id)
+    elif request.format == "csv":
         artifact = _csv_artifact(block)
-    elif request.format == "xlsx":
-        artifact = _xlsx_artifact(block)
     else:
-        artifact = _document_artifact(block, request.format)
+        artifact = _pdf_artifact(block, request.research_id)
     return _public_job(job_store.store_artifact(job.id, artifact))
 
 
