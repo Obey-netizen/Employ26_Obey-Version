@@ -29,6 +29,26 @@ class QueryCacheTests(unittest.TestCase):
             prewarm_limit=1,
         )
 
+    def test_new_published_data_version_generates_a_distinct_cache_key(self) -> None:
+        current = {"id": "dv-2026-08"}
+        cache = QueryCache(
+            data_version_provider=lambda: current["id"],
+            query_structure_version="query-v3",
+            clock=self.clock,
+        )
+        old_key = cache.build_versioned_key(
+            namespace="jobs",
+            category="aggregates",
+            filters={"city": ["440100"]},
+        )
+        current["id"] = "dv-2026-09"
+        new_key = cache.build_versioned_key(
+            namespace="jobs",
+            category="aggregates",
+            filters={"city": ["440100"]},
+        )
+        self.assertNotEqual(old_key, new_key)
+
     def test_versioned_key_normalizes_filters_and_ignores_chart_only_display_selection(self) -> None:
         key_a = self.cache.build_versioned_key(
             namespace="jobs",
