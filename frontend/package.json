@@ -12,7 +12,9 @@
     "start": "next start",
     "lint": "eslint",
     "test:deployment": "node --test lib/deployment-copy.test.mjs",
-    "test:ui": "vitest run --environment jsdom --exclude tests/query-state.test.ts"
+    "test:url": "node --experimental-strip-types --test tests/url-state.test.ts",
+    "test:ui": "vitest run tests --environment jsdom --exclude tests/query-state.test.ts --exclude tests/url-state.test.ts",
+    "test:all": "npm run test:ui && npm run test:url && npm run test:deployment"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

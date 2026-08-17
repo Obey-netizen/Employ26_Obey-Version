@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from io import BytesIO
 
-from service_report import ReportService, _md_to_pdf
+from service_report import ReportService
 
 router = APIRouter(prefix="/api/report", tags=["report"])
 
@@ -17,9 +17,12 @@ def get_service() -> ReportService:
 
 def _response(md_content: str, filename: str, fmt: str = "md") -> StreamingResponse:
     if fmt == "pdf":
-        buf = _md_to_pdf(md_content)
-        return StreamingResponse(buf, media_type="application/pdf",
-            headers={"Content-Disposition": f'attachment; filename="{filename}.pdf"'})
+        # PDF is not in the verified export capability set yet.  Returning a
+        # deterministic response protects the API from optional runtime
+        # dependencies and prevents advertising an unverified artifact.
+        raise HTTPException(status_code=503, detail="PDF 导出尚未完成正式工程核验")
+    if fmt != "md":
+        raise HTTPException(status_code=422, detail="fmt 仅支持 md")
     buf = BytesIO(md_content.encode("utf-8"))
     return StreamingResponse(buf, media_type="text/markdown; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}.md"'})

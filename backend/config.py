@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,7 @@ class Settings:
     published_data_version: str = "bootstrap-local"
     query_structure_version: str = "query-v1"
     prewarm_on_startup: bool = True
+    local_test_space: Path = Path(__file__).resolve().parent / ".test-space"
 
 
 def get_settings() -> Settings:
@@ -79,4 +81,10 @@ def get_settings() -> Settings:
             "query-v1",
         ),
         prewarm_on_startup=prewarm not in ("0", "false", "no"),
+        local_test_space=Path(
+            os.environ.get(
+                "EMPLOYDATA_DASHBOARD_TEST_SPACE",
+                str(Path(__file__).resolve().parent / ".test-space"),
+            )
+        ),
     )

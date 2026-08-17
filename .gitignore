@@ -3,6 +3,7 @@ frontend/node_modules/
 frontend/.next/
 frontend/out/
 frontend/.test-space/
+backend/.test-space/
 frontend/*.tsbuildinfo
 
 # Isolated local implementation worktrees

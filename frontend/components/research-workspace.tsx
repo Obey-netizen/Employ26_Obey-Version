@@ -38,6 +38,7 @@ import {
   ResearchDefinition,
   VARIABLE_REGISTRY,
 } from "@/lib/research";
+import { ResearchAnalysisBlocks } from "@/components/research-analysis-blocks";
 
 type InspectorTab = "evidence" | "quality" | "sample" | "interpretation" | "method";
 const inspectorTabs: { id: InspectorTab; label: string }[] = [
@@ -457,6 +458,7 @@ export function ResearchWorkspace({ id }: { id: string }) {
               <div><dt>可比性</dt><dd>{queryResult ? "完整月与平台筛选尚未应用" : "待完整性与平台集合核验"}</dd></div>
             </dl>
           </section>
+          <ResearchAnalysisBlocks researchId={id} />
         </main>
 
         <aside className="research-inspector" aria-label="研究检查器">

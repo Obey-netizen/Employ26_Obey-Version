@@ -79,6 +79,8 @@ export interface DashboardQueryResult {
   chart_data: DashboardQueryRow[];
   table_data: DashboardQueryRow[];
   correlation_id: string;
+  /** Opaque server handle for creating a research analysis block; not a cache key. */
+  frozen_source_id: string | null;
 }
 
 export interface QueryError {

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import datetime
-from fpdf import FPDF
 from io import BytesIO
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from fpdf import FPDF
 
 from cache import TTLCache
 from service import OverviewService
@@ -34,6 +36,11 @@ def _md_table(headers: list[str], rows: list[list[str]]) -> str:
 
 def _md_to_pdf(md_content: str) -> BytesIO:
     """将 Markdown 文本转换为 PDF 字节流（使用 fpdf2）。"""
+    try:
+        from fpdf import FPDF
+    except ModuleNotFoundError as exc:
+        raise RuntimeError("PDF 导出需要已核验的 fpdf2 运行时") from exc
+
     pdf = FPDF()
     pdf.add_page()
     # 注册中文字体

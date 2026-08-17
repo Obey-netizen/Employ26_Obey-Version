@@ -16,6 +16,7 @@ const successfulState: QueryState = {
     chart_data: [{ label: "深圳市", value: 12 }],
     table_data: [{ label: "深圳市", value: 12 }],
     correlation_id: "cor-public",
+    frozen_source_id: null,
   },
 };
 

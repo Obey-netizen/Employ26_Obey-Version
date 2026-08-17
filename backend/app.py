@@ -11,9 +11,13 @@ from fastapi import FastAPI
 
 from cache import TTLCache
 from config import Settings, get_settings
+from frozen_query_sources import FrozenQuerySourceStore
+from export_jobs import ExportJobStore
+from research_analysis_blocks import ResearchAnalysisBlockStore
 from data_version import DataVersion, DataVersionStore
 from routers import annotations
 from routers import data_center
+from routers import exports
 from routers import detail
 from routers import dictionary
 from routers import jobs
@@ -124,11 +128,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="Employ26 仪表盘 API", version="0.1.0", lifespan=lifespan
     )
+    app.state.frozen_query_sources = FrozenQuerySourceStore(
+        settings.local_test_space / "frozen-query-sources.json"
+    )
+    app.state.research_analysis_blocks = ResearchAnalysisBlockStore(
+        settings.local_test_space / "research-analysis-blocks.json"
+    )
+    app.state.export_jobs = ExportJobStore()
     app.state.data_versions = data_versions
     app.state.query_cache = cache
     app.include_router(overview.router)
     app.dependency_overrides[overview.get_service] = lambda: service
     app.include_router(data_center.router)
+    app.include_router(exports.router)
     app.include_router(jobs.router)
     app.dependency_overrides[jobs.get_service] = lambda: jobs_service
     app.include_router(occupations.router)

@@ -1,15 +1,30 @@
-"use client";
-
-import { useMemo, useState } from "react";
-import { AlertTriangle, Check, Download, FileClock } from "lucide-react";
-
-const contents = ["研究定义", "图表", "同数据表格", "证据摘要", "人工研判", "方法与质量"];
-const formats = ["PDF", "Markdown"];
+import { AlertTriangle, FileClock } from "lucide-react";
+import Link from "next/link";
 
 export function ExportConfigurator() {
-  const [selected, setSelected] = useState(["研究定义", "图表", "同数据表格", "方法与质量"]);
-  const [format, setFormat] = useState("PDF");
-  const count = useMemo(() => selected.length, [selected]);
-  function toggle(item: string) { setSelected(selected.includes(item) ? selected.filter((value) => value !== item) : [...selected, item]); }
-  return <section className="export-configurator"><div className="export-options"><div><p className="section-index">导出内容预览</p><h2>选择科研材料计划包含的内容</h2>{contents.map((item) => <label key={item}><input type="checkbox" checked={selected.includes(item)} onChange={() => toggle(item)} /><span>{item}</span>{selected.includes(item) ? <Check aria-hidden="true" /> : null}</label>)}</div><div><p className="section-index">文件格式预览</p><h2>当前格式仍需正式工程核验</h2>{formats.map((item) => <label key={item}><input type="radio" name="format" checked={format === item} onChange={() => setFormat(item)} /><span>{item}</span>{format === item ? <Check aria-hidden="true" /> : null}</label>)}<div className="export-warning"><AlertTriangle aria-hidden="true" /><p>PDF 和 Markdown 尚未完成正式工程核验；CSV 与 XLSX 尚未核查，因此不在当前预览选项中。</p></div></div></div><aside className="export-preview"><FileClock aria-hidden="true" /><p className="section-index">本页配置预览</p><h2>来源研究选择尚未启用</h2><dl><div><dt>计划内容</dt><dd>{count} 项</dd></div><div><dt>计划格式</dt><dd>{format}</dd></div><div><dt>质量层</dt><dd>待继承来源研究</dd></div><div><dt>估算行数</dt><dd>待来源研究与查询结果</dd></div><div><dt>文件大小</dt><dd>待估算</dd></div></dl><button className="button button-primary" type="button" disabled><Download aria-hidden="true" />创建导出任务</button><small>当前选择只用于本页预览，不会保存为导出任务。来源研究选择和导出任务接口均尚未启用。</small></aside></section>;
+  return <section className="export-configurator" aria-labelledby="export-format-title">
+    <div className="export-options">
+      <div>
+        <p className="section-index">已验证导出</p>
+        <h2 id="export-format-title">当前可下载格式：冻结分析块 CSV 与 XLSX</h2>
+        <p>两种格式都仅从 FastAPI 已冻结的分析块生成。CSV 使用 UTF-8 BOM 与公式前缀转义；XLSX 包含研究说明、分析块索引和可筛选的冻结结果表。</p>
+        <p>请打开具体研究工作区，在“服务端保存的查询结果”中创建导出任务；任务完成后需单独获取短期下载授权。</p>
+      </div>
+      <div className="export-warning" role="note">
+        <AlertTriangle aria-hidden="true" />
+        <p>PDF、Word、ZIP 与 Markdown 尚未完成生成、解析和打开验证，因此不会显示为可用导出格式或创建任务按钮。</p>
+      </div>
+    </div>
+    <aside className="export-preview">
+      <FileClock aria-hidden="true" />
+      <p className="section-index">导出范围</p>
+      <h2>服务端冻结来源优先</h2>
+      <dl>
+        <div><dt>来源</dt><dd>成功查询后保存的分析块</dd></div>
+        <div><dt>文件格式</dt><dd>CSV（UTF-8 BOM）或 XLSX（研究说明、索引和冻结结果表）</dd></div>
+        <div><dt>可编辑内容</dt><dd>标题与人工说明，不修改冻结数据</dd></div>
+      </dl>
+      <Link className="button button-secondary" href="/research">打开研究库并选择分析块</Link>
+    </aside>
+  </section>;
 }
