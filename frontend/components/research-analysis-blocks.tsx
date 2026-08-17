@@ -80,7 +80,7 @@ export function ResearchAnalysisBlocks({ researchId, initialItems, request = fet
     if (editing?.id === block.id) setEditing(null);
   }
 
-  async function createExportJob(block: AnalysisBlock, format: "csv" | "xlsx" | "pdf" | "docx" | "zip") {
+  async function createExportJob(block: AnalysisBlock, format: "markdown" | "csv" | "pdf") {
     setError("");
     setExportingBlockId(block.id);
     try {
@@ -124,20 +124,14 @@ export function ResearchAnalysisBlocks({ researchId, initialItems, request = fet
         <span>{block.tableReference.rows.length} 行冻结表格结果 · 修订 {block.revision}</span>
         {block.userNote ? <p>{block.userNote}</p> : null}
         <a href={`${blockPath(researchId, block.id)}/export.csv`} download aria-label={`下载 CSV：${block.title}`}>下载 CSV</a>
+        <button type="button" onClick={() => void createExportJob(block, "markdown")} disabled={exportingBlockId === block.id}>
+          {exportingBlockId === block.id ? "正在创建 Markdown 导出任务" : "创建 Markdown 导出任务"}
+        </button>
         <button type="button" onClick={() => void createExportJob(block, "csv")} disabled={exportingBlockId === block.id}>
           {exportingBlockId === block.id ? "正在创建 CSV 导出任务" : "创建 CSV 导出任务"}
         </button>
-        <button type="button" onClick={() => void createExportJob(block, "xlsx")} disabled={exportingBlockId === block.id}>
-          {exportingBlockId === block.id ? "正在创建 XLSX 导出任务" : "创建 XLSX 导出任务"}
-        </button>
         <button type="button" onClick={() => void createExportJob(block, "pdf")} disabled={exportingBlockId === block.id}>
           {exportingBlockId === block.id ? "正在创建 PDF 导出任务" : "创建 PDF 导出任务"}
-        </button>
-        <button type="button" onClick={() => void createExportJob(block, "docx")} disabled={exportingBlockId === block.id}>
-          {exportingBlockId === block.id ? "正在创建 Word 导出任务" : "创建 Word 导出任务"}
-        </button>
-        <button type="button" onClick={() => void createExportJob(block, "zip")} disabled={exportingBlockId === block.id}>
-          {exportingBlockId === block.id ? "正在创建 ZIP 导出任务" : "创建 ZIP 导出任务"}
         </button>
         <button type="button" onClick={() => beginEdit(block)} aria-label={`编辑分析块：${block.title}`}>编辑</button>
         <button type="button" onClick={() => void remove(block)} aria-label={`删除分析块：${block.title}`}>删除</button>

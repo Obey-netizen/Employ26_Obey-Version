@@ -62,27 +62,27 @@ describe("ResearchAnalysisBlocks", () => {
     await waitFor(() => expect(screen.getByRole("link", { name: "下载 CSV" })).toHaveAttribute("href", "/api/exports/downloads/dl-token"));
   });
 
-  it("creates an XLSX export job and does not expose a download before authorization", async () => {
+  it("creates a Markdown export job and does not expose a download before authorization", async () => {
     const request = vi.fn(async (url: string, init?: RequestInit) => {
       if (url === "/api/exports/jobs") return new Response(JSON.stringify({
-        id: "job-xlsx", format: "xlsx", stage: "completed", created_at: "2026-08-16T00:00:00Z",
+        id: "job-markdown", format: "markdown", stage: "completed", created_at: "2026-08-16T00:00:00Z",
         expires_at: "2026-08-23T00:00:00Z", parent_job_id: null,
       }), { status: 201 });
-      if (url === "/api/exports/jobs/job-xlsx/download-authorization" && init?.method === "POST") {
-        return new Response(JSON.stringify({ download_url: "/api/exports/downloads/dl-xlsx" }), { status: 201 });
+      if (url === "/api/exports/jobs/job-markdown/download-authorization" && init?.method === "POST") {
+        return new Response(JSON.stringify({ download_url: "/api/exports/downloads/dl-markdown" }), { status: 201 });
       }
       throw new Error(`unexpected request ${url}`);
     }) as unknown as typeof fetch;
     render(<ResearchAnalysisBlocks researchId="research-123" initialItems={[block]} request={request} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "创建 XLSX 导出任务" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "获取 XLSX 下载链接" })).toBeVisible());
-    expect(screen.queryByRole("link", { name: "下载 XLSX" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "获取 XLSX 下载链接" }));
-    await waitFor(() => expect(screen.getByRole("link", { name: "下载 XLSX" })).toHaveAttribute("href", "/api/exports/downloads/dl-xlsx"));
+    fireEvent.click(screen.getByRole("button", { name: "创建 Markdown 导出任务" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "获取 MARKDOWN 下载链接" })).toBeVisible());
+    expect(screen.queryByRole("link", { name: "下载 MARKDOWN" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "获取 MARKDOWN 下载链接" }));
+    await waitFor(() => expect(screen.getByRole("link", { name: "下载 MARKDOWN" })).toHaveAttribute("href", "/api/exports/downloads/dl-markdown"));
   });
 
-  it("offers PDF, Word, and ZIP through the same server-owned job request", async () => {
+  it("offers only Markdown, CSV, and PDF through the server-owned job request", async () => {
     const request = vi.fn(async (url: string, init?: RequestInit) => {
       if (url === "/api/exports/jobs" && init?.method === "POST") {
         const { format } = JSON.parse(String(init.body));
@@ -91,11 +91,14 @@ describe("ResearchAnalysisBlocks", () => {
       throw new Error(`unexpected request ${url}`);
     }) as unknown as typeof fetch;
     render(<ResearchAnalysisBlocks researchId="research-123" initialItems={[block]} request={request} />);
+
+    expect(screen.queryByRole("button", { name: "创建 XLSX 导出任务" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "创建 Word 导出任务" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "创建 ZIP 导出任务" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "创建 Markdown 导出任务" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "创建 PDF 导出任务" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "创建 PDF 导出任务" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "创建 Word 导出任务" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "创建 Word 导出任务" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "创建 ZIP 导出任务" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "创建 ZIP 导出任务" }));
-    await waitFor(() => expect(request).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
   });
 });
