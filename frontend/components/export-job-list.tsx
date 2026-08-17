@@ -1,6 +1,6 @@
 export type ExportJobSummary = {
   id: string;
-  format: "csv" | "xlsx" | "pdf" | "docx" | "zip";
+  format: "markdown" | "csv" | "pdf";
   stage: "queued" | "generating" | "completed" | "failed" | "cancelled" | "expired";
   created_at: string;
   expires_at: string;
@@ -10,7 +10,7 @@ export type ExportJobSummary = {
 const stageLabels: Record<ExportJobSummary["stage"], string> = {
   queued: "等待生成",
   generating: "正在生成",
-  completed: "已生成，下载授权待接入",
+  completed: "已生成，可获取下载链接",
   failed: "生成失败",
   cancelled: "已取消",
   expired: "已过期，可重试",

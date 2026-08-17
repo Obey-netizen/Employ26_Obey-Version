@@ -1,5 +1,14 @@
 import { ExportConfigurator } from "@/components/export-configurator";
 
 export default function ExportsPage() {
-  return <div className="product-page page-frame"><header className="page-intro"><div><p className="eyebrow">导出中心</p><h1>下载服务端冻结的研究分析块</h1><p>当前开放 CSV 与 XLSX。导出始终继承服务端冻结来源，且需在任务完成后获取短期下载授权；PDF、Word、ZIP 等格式会在实际生成、解析和打开验证完成前保持隐藏。</p></div></header><ExportConfigurator /></div>;
+  return <div className="product-page page-frame">
+    <header className="page-intro">
+      <div>
+        <p className="eyebrow">导出中心</p>
+        <h1>下载服务端冻结的研究分析块</h1>
+        <p>当前可创建 Markdown、CSV 与 PDF 三种下载任务。每项导出仅使用所选研究中的服务端冻结分析块；测试环境中的任务、产物与下载授权保存在内存中，服务重启后会清空。</p>
+      </div>
+    </header>
+    <ExportConfigurator />
+  </div>;
 }
