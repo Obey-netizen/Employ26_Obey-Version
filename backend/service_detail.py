@@ -1,6 +1,6 @@
 """数据明细查询页服务层。
 
-镜像 service_jobs.py 的缓存模式：records 按筛选+关键词+排序+分页组合 key 缓存；
+镜像 service_jobs.py 的缓存模式：records 按筛选+关键词+排序+分页结构化身份缓存；
 filter-options 固定 key 重缓存；单条详情按 rid 点查；export 走独立导出缓存/并发配额。
 """
 
@@ -23,25 +23,6 @@ _OPTIONS_KEY = "detail:filter-options"
 _EXPORT_KEY = "detail:export"
 
 
-def _records_cache_key(
-    filters: dict[str, Any],
-    keyword: str | None,
-    sort: str | None,
-    order: str | None,
-    page: int,
-    page_size: int,
-) -> str:
-    """构造对筛选/关键词/排序/分页全敏感的稳定缓存 key。"""
-    parts = [f"{k}={filters[k]}" for k in sorted(filters) if filters.get(k)]
-    if keyword:
-        parts.append(f"kw={keyword}")
-    parts.append(f"sort={sort or detail_sql.DEFAULT_SORT}")
-    parts.append(f"order={order or 'desc'}")
-    parts.append(f"page={page}")
-    parts.append(f"size={page_size}")
-    return "detail:records:" + ",".join(parts)
-
-
 class DetailService:
     """数据明细查询服务，缓存包裹只读分页查询。"""
 
@@ -60,10 +41,20 @@ class DetailService:
     ) -> DetailRecordsResponse:
         """返回明细分页结果（缓存感知全部查询维度）。"""
         clean = {k: filters.get(k) for k in _FILTER_FIELDS}
-        key = _records_cache_key(clean, keyword, sort, order, page, page_size)
         data = self._cache.get_or_set(
-            key,
+            "detail:records",
             lambda: detail_sql.fetch_records(page, page_size, sort, order, keyword, clean),
+            namespace="detail",
+            category="details",
+            identity={
+                "operation": "records",
+                "filters": clean,
+                "keyword": keyword,
+                "sort": sort or detail_sql.DEFAULT_SORT,
+                "order": order or "desc",
+                "page": page,
+                "page_size": page_size,
+            },
         )
         return DetailRecordsResponse(**data)
 

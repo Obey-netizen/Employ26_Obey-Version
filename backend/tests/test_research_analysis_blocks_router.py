@@ -42,6 +42,7 @@ class ResearchAnalysisBlocksRouterTests(unittest.TestCase):
             "/api/data-center/query",
             json=make_request().model_dump(mode="json"),
         )
+        query_correlation_id = query_response.json()["correlation_id"]
         source_id = query_response.json()["frozen_source_id"]
 
         response = self.client.post(
@@ -53,7 +54,8 @@ class ResearchAnalysisBlocksRouterTests(unittest.TestCase):
         payload = response.json()
         self.assertEqual(payload["title"], "广东城市招聘量")
         self.assertEqual(payload["tableReference"]["rows"], [{"label": "深圳市", "value": 12}])
-        self.assertEqual(payload["queryReference"]["correlationId"], "cor-analysis-block-test")
+        self.assertEqual(payload["queryReference"]["correlationId"], query_correlation_id)
+        self.assertNotEqual(query_correlation_id, "cor-analysis-block-test")
         self.assertNotIn("source_id", payload)
 
         listed = self.client.get("/api/research/research-123/blocks")

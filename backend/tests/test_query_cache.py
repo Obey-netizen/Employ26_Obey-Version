@@ -218,6 +218,53 @@ class QueryCacheTests(unittest.TestCase):
 
         self.assertEqual(result, [{"id": "row-1"}])
 
+    def test_lru_capacity_evicts_the_least_recently_used_entry(self) -> None:
+        cache = QueryCache(
+            data_version_provider=lambda: "dv-2026-08",
+            query_structure_version="query-v3",
+            clock=self.clock,
+            max_entries=2,
+        )
+        keys = {
+            name: cache.build_versioned_key(
+                namespace="jobs", category="aggregates", identity={"name": name}
+            )
+            for name in ("a", "b", "c")
+        }
+        calls = {"a": 0, "b": 0, "c": 0}
+
+        def get(name: str) -> str:
+            def produce() -> str:
+                calls[name] += 1
+                return name
+
+            return cache.get_or_compute(keys[name], produce)
+
+        self.assertEqual(get("a"), "a")
+        self.assertEqual(get("b"), "b")
+        self.assertEqual(get("a"), "a")
+        self.assertEqual(get("c"), "c")
+        self.assertEqual(get("b"), "b")
+        self.assertEqual(calls, {"a": 1, "b": 2, "c": 1})
+
+    def test_producer_errors_are_not_cached(self) -> None:
+        key = self.cache.build_versioned_key(
+            namespace="jobs", category="aggregates", identity={"case": "retry"}
+        )
+        calls = {"count": 0}
+
+        def produce() -> dict[str, int]:
+            calls["count"] += 1
+            if calls["count"] == 1:
+                raise RuntimeError("temporary failure")
+            return {"value": 7}
+
+        with self.assertRaisesRegex(RuntimeError, "temporary failure"):
+            self.cache.get_or_compute(key, produce)
+        self.assertEqual(self.cache.get_or_compute(key, produce), {"value": 7})
+        self.assertEqual(self.cache.get_or_compute(key, produce), {"value": 7})
+        self.assertEqual(calls["count"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

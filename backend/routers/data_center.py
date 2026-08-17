@@ -12,7 +12,9 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from cache import TTLCache
 from frozen_query_sources import FrozenQuerySourceStore
+from query_cache import BusyQueryError
 from query_contracts import DashboardQueryRequest, DashboardQueryResult, QueryError
 from query_execution import execute_dashboard_query
 from query_registry import (
@@ -41,11 +43,25 @@ def get_source_store(request: Request) -> FrozenQuerySourceStore:
     return getattr(request.app.state, "frozen_query_sources", _fallback_source_store)
 
 
+def get_query_cache(request: Request) -> TTLCache:
+    """Use the application cache; isolated router tests receive an app-local fallback."""
+
+    cache = getattr(request.app.state, "query_cache", None)
+    if cache is None:
+        cache = TTLCache(ttl_seconds=24 * 60 * 60)
+        request.app.state.query_cache = cache
+    return cache
+
+
+def _correlation_id() -> str:
+    return "cor-" + secrets.token_hex(8)
+
+
 def _public_error(code: str, message: str, retryable: bool = False) -> dict[str, Any]:
     error = QueryError(
         code=code,  # type: ignore[arg-type]
         message=message,
-        correlation_id="cor-" + secrets.token_hex(8),
+        correlation_id=_correlation_id(),
         retryable=retryable,
     )
     return error.model_dump(mode="json")
@@ -76,12 +92,36 @@ def query(
     request: DashboardQueryRequest,
     executor: QueryExecutor = Depends(get_executor),
     source_store: FrozenQuerySourceStore = Depends(get_source_store),
+    cache: TTLCache = Depends(get_query_cache),
 ) -> DashboardQueryResult:
     """Execute a registered public query without accepting physical SQL metadata."""
 
     try:
         plan = resolve_plan(request)
-        result = executor(plan, request)
+        identity = {
+            "operation": "public-dashboard-query",
+            "request": request.model_dump(mode="json"),
+            "result_shape": "dashboard-query-result-v1",
+        }
+
+        def produce() -> dict[str, Any]:
+            executed = executor(plan, request)
+            return executed.model_dump(
+                mode="json",
+                exclude={"correlation_id", "frozen_source_id"},
+            )
+
+        cached_payload = cache.get_or_set(
+            "data-center:query",
+            produce,
+            namespace=request.board_id,
+            category="aggregates",
+            identity=identity,
+            stale_if_busy=True,
+        )
+        result = DashboardQueryResult.model_validate(
+            {**cached_payload, "correlation_id": _correlation_id()}
+        )
         return result.model_copy(update={"frozen_source_id": source_store.freeze(result)})
     except UnsupportedCapability as exc:
         raise HTTPException(
@@ -92,4 +132,9 @@ def query(
         raise HTTPException(
             status_code=504,
             detail=_public_error("timeout", "查询等待时间过长，当前仍显示上一次查询结果", retryable=True),
+        ) from exc
+    except BusyQueryError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=_public_error("busy", "当前查询请求较多，请稍后重试", retryable=True),
         ) from exc

@@ -98,3 +98,26 @@
 - 根因：原实现将桌面地图放进默认关闭的原生 `<details>`，即使 CSS 将子画布设为 `display:block`，浏览器仍按关闭的 disclosure 内容计算 SVG 高度为 0。
 - 修复：客户端依据 `(min-width: 720px)` 同步 `details.open`；窄屏仍默认关闭、以城市列表为主。无 `matchMedia` 的测试环境安全降级为默认关闭。
 - 路线图结论：真实数据、地图、多视口、键盘及原生 200% 缩放人工定向复核均已完成；满足路线图完成定义，可将广东地图任务移入“已完成”。
+
+## 2026-08-17 — OBEY-004 最终缓存收敛
+
+### 自动化验证
+
+|命令|结果|证据|
+|-|-|-|
+|`backend\.venv\Scripts\python.exe -m unittest tests.test_cache_key_identities tests.test_data_center_router tests.test_query_cache tests.test_research_analysis_blocks_router -v`|通过|22/22；覆盖 jobs/detail 分隔符碰撞、公开查询单飞、分页身份、数据版本 miss、过期值降级、无过期值 503、LRU 淘汰、生产者错误不入缓存及冻结来源 correlation ID。|
+|`backend\.venv\Scripts\python.exe -W ignore -m unittest discover -s tests -v`|通过|97/97，退出码 0，无失败或错误。|
+|`backend\.venv\Scripts\python.exe -m compileall -q .`|通过|退出码 0，无语法编译诊断。|
+|`git diff --check`|通过|退出码 0，无空白错误；Git 仅提示当前 Windows 工作树的 LF/CRLF 转换。|
+
+### 覆盖边界
+
+- jobs 分布/趋势与 detail 分页使用结构化 canonical identity，不再使用用户文本拼接作为缓存身份。
+- `/api/data-center/query` 通过应用级数据版本缓存；同一身份只调用一次生产者，发布数据版本变更后会 miss。
+- 缓存值不包含每次请求的 `correlation_id` 和 `frozen_source_id`；每个公开响应重新生成请求标识与不透明冻结来源。
+- 交互配额饱和时，同版本同查询有过期值则返回过期值；无过期值则返回公开安全 503 `busy` 错误，不暴露缓存内部元数据。
+
+### 本轮未执行
+
+- 未连接或修改数据库，未引入 Redis。
+- 未部署、未重启服务、未推送远端。

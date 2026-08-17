@@ -2,7 +2,7 @@
 
 镜像 service.py 的 OverviewService：用 TTLCache 缓存查询结果，把口径层
 （queries.jobs_sql）返回的扁平 dict 映射为 Pydantic 响应模型。
-缓存 key 对筛选组合敏感，保证不同筛选互不串扰。
+缓存使用结构化筛选身份，保证分隔符出现在用户值中时也不串扰。
 """
 
 from __future__ import annotations
@@ -26,12 +26,6 @@ _FILTER_FIELDS = (
 _OPTIONS_KEY = "jobs:filter-options"
 
 
-def _cache_key(prefix: str, filters: dict[str, Any]) -> str:
-    """按非空筛选项（排序）构造稳定缓存 key；全空时退化为 prefix 本身。"""
-    parts = [f"{k}={filters[k]}" for k in sorted(filters) if filters.get(k)]
-    return prefix if not parts else f"{prefix}:" + ",".join(parts)
-
-
 class JobsService:
     """招聘分析数据服务，缓存包裹只读聚合查询。"""
 
@@ -42,15 +36,25 @@ class JobsService:
     def get_distributions(self, filters: dict[str, Any]) -> JobsDistributionsResponse:
         """返回带筛选的 6 组分布与总数（缓存感知筛选组合）。"""
         clean = {k: filters.get(k) for k in _FILTER_FIELDS}
-        key = _cache_key("jobs:dist", clean)
-        data = self._cache.get_or_set(key, lambda: jobs_sql.fetch_distributions(clean))
+        data = self._cache.get_or_set(
+            "jobs:dist",
+            lambda: jobs_sql.fetch_distributions(clean),
+            namespace="jobs",
+            category="aggregates",
+            identity={"operation": "distributions", "filters": clean},
+        )
         return JobsDistributionsResponse(**data)
 
     def get_trends(self, filters: dict[str, Any]) -> JobsTrendsResponse:
         """返回带筛选的按月趋势。"""
         clean = {k: filters.get(k) for k in _FILTER_FIELDS}
-        key = _cache_key("jobs:trends", clean)
-        data = self._cache.get_or_set(key, lambda: jobs_sql.fetch_trends(clean))
+        data = self._cache.get_or_set(
+            "jobs:trends",
+            lambda: jobs_sql.fetch_trends(clean),
+            namespace="jobs",
+            category="aggregates",
+            identity={"operation": "trends", "filters": clean},
+        )
         return JobsTrendsResponse(**data)
 
     def get_filter_options(self) -> FilterOptionsResponse:
